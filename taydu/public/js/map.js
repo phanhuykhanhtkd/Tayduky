@@ -687,11 +687,12 @@ const GameMap = (() => {
 
   function lighting(now) {
     const h = Prefs.hour();
-    const night = h >= 19 || h < 5 || !!TH[M.theme].dark, dusk = (h >= 17 && h < 19) || (h >= 5 && h < 6.5);
+    const tdark = !!TH[M.theme].dark && !(typeof Living !== 'undefined' && Living.LIVE[mapId] && Living.LIVE[mapId].bright); // tranh vẽ ngoài trời không phủ tối
+    const night = h >= 19 || h < 5 || tdark, dusk = (h >= 17 && h < 19) || (h >= 5 && h < 6.5);
     if (night || dusk) {
       ctx.save();
       ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = TH[M.theme].dark && !(h >= 19 || h < 5) ? 'rgb(150,150,200)' : night ? 'rgb(95,110,170)' : 'rgb(255,222,198)';
+      ctx.fillStyle = tdark && !(h >= 19 || h < 5) ? 'rgb(150,150,200)' : night ? 'rgb(95,110,170)' : 'rgb(255,222,198)';
       ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       ctx.translate(-viewX, -viewY);
