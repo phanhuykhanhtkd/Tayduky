@@ -111,7 +111,7 @@ const GameMap = (() => {
     me.race = c.race; me.gender = c.gender; me.name = c.name;
     if ((me.x !== c.x || me.y !== c.y) && !me.to) { me.x = c.x; me.y = c.y; me.px = c.x; me.py = c.y; }
   }
-  function snap(pos) { me.x = pos[0]; me.y = pos[1]; me.px = me.x; me.py = me.y; me.to = null; }
+  function snap(pos) { me.x = pos[0]; me.y = pos[1]; me.px = me.x; me.py = me.y; me.to = null; const d = me.done; me.done = null; if (d) d(); }
 
   // =====================================================================
   //  DỰNG NỀN
@@ -429,12 +429,17 @@ const GameMap = (() => {
       const k = Math.min(1, (now - me.t0) / me.dur);
       me.px = me.from[0] + (me.to[0] - me.from[0]) * k;
       me.py = me.from[1] + (me.to[1] - me.from[1]) * k;
-      if (k >= 1) { me.to = null; me.done && me.done(); }
+      if (k >= 1) { me.to = null; const d = me.done; me.done = null; if (d) d(); }
     }
+    // người chơi khác: đi đều tốc độ về ô mới (không trôi chậm dần rồi khựng)
+    const odt = Math.min(0.1, (now - (frame.last || now)) / 1000); frame.last = now;
     for (const o of others.values()) {
-      const dx = o.x - o.px; if (Math.abs(dx) > 0.02) o.face = dx > 0 ? 1 : -1;
-      o.moving = Math.abs(o.x - o.px) + Math.abs(o.y - o.py) > 0.02;
-      o.px += (o.x - o.px) * 0.2; o.py += (o.y - o.py) * 0.2;
+      const dx = o.x - o.px, dy = o.y - o.py, dist = Math.hypot(dx, dy);
+      if (Math.abs(dx) > 0.02) o.face = dx > 0 ? 1 : -1;
+      o.moving = dist > 0.02;
+      if (dist > 3) { o.px = o.x; o.py = o.y; continue; }
+      const sp = (dist > 1.2 ? 9 : 6.2) * odt;
+      if (dist <= sp) { o.px = o.x; o.py = o.y; } else { o.px += dx / dist * sp; o.py += dy / dist * sp; }
     }
     if (PAINT) return framePaint(now);
     const mapH = ROWS * T;
@@ -915,6 +920,7 @@ const GameMap = (() => {
   function animateTo(x, y, ms) {
     return new Promise((res) => {
       if (x !== me.x) me.face = x > me.x ? 1 : -1;
+      const prev = me.done; me.done = null; if (prev) prev();
       me.from = [me.px, me.py]; me.to = [x, y]; me.t0 = performance.now(); me.dur = ms; me.done = res;
       me.x = x; me.y = y;
     });
@@ -931,8 +937,9 @@ const GameMap = (() => {
   window.addEventListener('resize', () => setTimeout(resize, 60));
   requestAnimationFrame(frame);
 
+  const tileAt = (x, y) => (M && M.tiles[y] ? M.tiles[y][x] : undefined);
   return {
-    setMap, setMe, snap, resize, path, walkable, animateTo, setPlayers, addPlayer, movePlayer, removePlayer, initAmb, screenOf, setHD, setPlayerGear, setPlayerInfo, playerAt, nodeAt, setNodeCd, weatherNow, get hd() { return hdOn(); }, get hdSupported() { return hdOK; },
+    setMap, setMe, snap, tileAt, resize, path, walkable, animateTo, setPlayers, addPlayer, movePlayer, removePlayer, initAmb, screenOf, setHD, setPlayerGear, setPlayerInfo, playerAt, nodeAt, setNodeCd, weatherNow, get hd() { return hdOn(); }, get hdSupported() { return hdOK; },
     me, set onTap(fn) { onTapTile = fn; }, set questNpc(id) { questNpc = id; }, get questNpc() { return questNpc; }, get id() { return mapId; }, get meta() { return M; },
   };
 })();

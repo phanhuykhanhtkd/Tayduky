@@ -361,44 +361,61 @@ function settings() {
 let walkTok = 0, inflight = null;
 // target: mảng các ô, hoặc hàm đích (x, y) => bool – đường đi được tính SAU khi bước đang đi xong,
 // tránh lệch vị trí với máy chủ ("Bước không hợp lệ") khi chạm liên tục / mạng chậm.
-async function walk(target, then) {
+async function walk(target, then, again) {
   const tok = ++walkTok;
   while (inflight) { try { await inflight; } catch {} }
   if (tok !== walkTok) return;
   let route = typeof target === 'function' ? GameMap.path([G.me.x, G.me.y], target) : target;
   if (!route) { if (typeof target === 'function' && target(G.me.x, G.me.y) && then) then(); return; }
   const goal = route[route.length - 1];
-  let retried = false;
-  for (let i = 0; i < route.length; i++) {
-    const [x, y] = route[i];
-    if (tok !== walkTok || BattleUI.active) return;
-    const mt = G.me.gear && G.me.gear.mount && G.meta.MOUNTS[G.me.gear.mount];
-    const anim = GameMap.animateTo(x, y, Math.round(160 / (mt ? mt.speed : 1)));
-    inflight = Net.emit('move', { x, y });
-    let r;
-    try { r = await inflight; } finally { inflight = null; }
-    await anim;
-    if (!r.ok) {
-      if (r.pos) { G.me.x = r.pos[0]; G.me.y = r.pos[1]; }
+  // Đi liền mạch: bước kế tiếp bắt đầu ngay khi bước trước đi xong, không đứng chờ máy chủ trả lời
+  // (mạng điện thoại 100–300 ms mỗi lượt làm nhân vật khựng từng ô). Máy chủ vẫn kiểm tra từng bước;
+  // trả lời được xử lý theo đúng thứ tự, gặp quái / sai bước / sang bản đồ thì dừng và khớp lại vị trí.
+  const AHEAD = 3; // tối đa số bước đi trước khi chưa nhận trả lời
+  const pend = []; let stop = false, settled = 0, retryFrom = false, chain = Promise.resolve();
+  const allDone = () => Promise.allSettled(pend.map((q) => q.p));
+  async function handle(q) {
+    let r; try { r = await q.p; } catch { r = { ok: false }; }
+    settled++;
+    if (stop) return;
+    if (!r || !r.ok) {
+      stop = true;
+      if (r && r.pos) { G.me.x = r.pos[0]; G.me.y = r.pos[1]; }
       GameMap.snap([G.me.x, G.me.y]);
-      if (!r.msg || r.msg === 'Bước không hợp lệ') { // lệch vị trí: tự tính lại đường, không báo lỗi
-        if (G.me.x === goal[0] && G.me.y === goal[1]) break;
-        const nr = !retried && GameMap.path([G.me.x, G.me.y], (a, b) => a === goal[0] && b === goal[1]);
-        if (nr) { retried = true; route = nr; i = -1; continue; }
-        return;
-      }
-      UI.toast(r.msg); return;
+      if (r && r.msg && r.msg !== 'Bước không hợp lệ') UI.toast(r.msg);
+      else if (!again && !(G.me.x === goal[0] && G.me.y === goal[1])) retryFrom = true;
+      return;
     }
-    Sound.step(surfaceAt(x, y));
-    G.me.x = x; G.me.y = y;
+    G.me.x = q.x; G.me.y = q.y;
+    Sound.step(surfaceAt(q.x, q.y));
     if (r.regen) G.patchHud({ hp: r.regen[0], mp: r.regen[1] });
     if (r.state) G.setState(r.state);
     if (r.msg) UI.toast(r.msg);
-    if (r.secret) { await showSecret(r.secret); }
-    if (r.travel) { onTravel(r); return; }
-    if (r.battle) { startBattle(r.battle); return; }
+    if (r.secret) { stop = true; G.me.x = q.x; G.me.y = q.y; GameMap.snap([q.x, q.y]); await showSecret(r.secret); return; }
+    if (r.travel) { stop = true; GameMap.snap([q.x, q.y]); onTravel(r); return; }
+    if (r.battle) { stop = true; G.me.x = q.x; G.me.y = q.y; GameMap.snap([q.x, q.y]); startBattle(r.battle); return; }
   }
-  if (tok === walkTok && then) then();
+  const isGate = (x, y) => GameMap.tileAt && GameMap.tileAt(x, y) === 'P';
+  for (let i = 0; i < route.length && !stop; i++) {
+    if (tok !== walkTok || BattleUI.active) break;
+    const [x, y] = route[i];
+    // ô cổng: đợi mọi bước trước được xác nhận rồi mới bước vào, và không gửi bước nào sau đó
+    if (isGate(x, y) || pend.length - settled >= AHEAD) { await (isGate(x, y) ? chain : pend[settled].done); if (stop) break; }
+    const mt = G.me.gear && G.me.gear.mount && G.meta.MOUNTS[G.me.gear.mount];
+    const anim = GameMap.animateTo(x, y, Math.round(170 / (mt ? mt.speed : 1)));
+    const q = { x, y, p: Net.emit('move', { x, y }) };
+    q.done = (chain = chain.then(() => handle(q)));
+    pend.push(q); inflight = allDone();
+    await anim;
+    if (isGate(x, y)) { await chain; break; }
+  }
+  await chain; inflight = null;
+  if (retryFrom && tok === walkTok && !BattleUI.active) { // lệch vị trí: tự tính lại đường một lần, không báo lỗi
+    const nr = GameMap.path([G.me.x, G.me.y], (a, b) => a === goal[0] && b === goal[1]);
+    if (nr) return walk(nr, then, true);
+    return;
+  }
+  if (!stop && tok === walkTok && then) then();
 }
 
 // mặt đất dưới chân → tiếng bước

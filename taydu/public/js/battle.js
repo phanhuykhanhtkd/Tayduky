@@ -9,7 +9,7 @@ const BattleUI = (() => {
   // đội hình nhìn ngang: địch bên trái, phe mình bên phải, xếp chéo hai hàng
   const SLOT = { 1: [[27, 62], [13, 76], [31, 88], [14, 47], [33, 41]], 0: [[74, 64], [61, 80], [87, 80], [64, 48], [88, 46]] };
   // cụm lệnh lục giác ở giữa: hai phe dạt ra hai mép, xếp so le
-  const SLOT_HEX = { 1: [[24, 58], [12, 71], [25, 85], [12, 44], [26, 34]], 0: [[76, 60], [88, 73], [75, 87], [88, 46], [74, 34]] };
+  const SLOT_HEX = { 1: [[22, 58], [13, 71], [23, 85], [13, 44], [23, 34]], 0: [[78, 60], [87, 73], [77, 87], [87, 46], [77, 34]] }; // chừa giữa cho bàn lệnh lục giác
   FX.attach($('#b-fx'), $('#b-fx-under'), [stage, $('#b-bg'), $('#b-3d')]);
   const ECOL = { thunder: '#9fd8ff', fire: '#ff8a2a', ice: '#bff0ff', poison: '#c88aff', heal: '#7cf09a', gold: '#ffd65a', wind: '#9ff0d8', rock: '#e0b07a', shadow: '#b07af0', rage: '#ff5a2a', slash: '#fff0c8', hit: '#fff0c8' };
 
