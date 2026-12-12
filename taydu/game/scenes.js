@@ -29,7 +29,7 @@ const SPEAKERS = {
   sonthan: ['Sơn Thần Hiệu Sơn', 'thodia'], honghai: ['Hồng Hài Nhi', 'honghai'], honghai_be: ['Đứa Bé Treo Trên Cây', 'honghai', 'honghai_be'], hoayeu: ['Hỏa Yêu Binh', 'hoayeu'],
   ngudan: ['Ngư Phủ Hắc Hà', 'tieuphu'], dalong: ['Đà Long', 'dalong'], mangang: ['Thái Tử Ma Ngang', 'tieubachlong', 'mangang'],
   // ---- đợt 3: Hồi 47 – 71 ----
-  tranlao: ['Trần Lão Gia', 'laoong', 'tranlao'], linhcam: ['Linh Cảm Đại Vương', 'linhcam'], lao_ngoan: ['Lão Ngoan Bạch Nguyên', 'huyenquy'],
+  tranlao: ['Trần Lão Gia', 'laoong', 'tranlao'], linhcam: ['Linh Cảm Đại Vương', 'linhcam'], lao_ngoan: ['Lão Ngoan Bạch Nguyên', 'huyenquy', 'laongoan'],
   docgiac: ['Độc Giác Hủy Đại Vương', 'docgiac'], thodia: ['Thổ Địa', 'thodia'],
   baba: ['Bà Lão Bên Sông', 'laomau', 'baba'], nuquan: ['Nữ Quan Tây Lương', 'nuquan'], nuvuong: ['Nữ Vương Tây Lương', 'nuvuong'],
   bocap: ['Bò Cạp Tinh', 'bocap'], maonhat: ['Mão Nhật Tinh Quan', 'thaibach', 'maonhat'], lucnhi: ['Lục Nhĩ Mỹ Hầu', 'lucnhi'],
@@ -38,6 +38,16 @@ const SPEAKERS = {
   hoangmi: ['Hoàng Mi Đại Vương', 'hoangmi'], manxa: ['Hồng Lân Đại Mãng', 'manxa'], dilac: ['Di Lặc Phật', 'nhulai', 'dilac'], danla: ['Dân Làng Đà La', 'tieuphu'],
   vuachutu: ['Vua Chu Tử', 'vua', 'vuachutu'], kimmao: ['Trại Thái Tuế', 'kimmao'],
   tangnhan: ['Tăng Nhân Khổ Sai', 'tangnhan'], vuaxatri: ['Vua Xa Trì', 'vua'], holuc: ['Hổ Lực Đại Tiên', 'holuc'], duongluc: ['Lộc Lực · Dương Lực', 'duongluc'], daodong: ['Đạo Đồng', 'daodong'],
+  // ---- đợt 4: Hồi 72 – 100 ----
+  nhentinh: ['Thất Nhện Tinh', 'nhentinh'], bachnhan: ['Bách Nhãn Ma Quân', 'bachnhan'], tilam: ['Tì Lam Bồ Tát', 'laomau', 'tilam'],
+  thanhsu: ['Thanh Sư Vương', 'thanhsu'], bachtuong: ['Bạch Tượng Vương', 'bachtuong'], daibang: ['Đại Bàng Kim Sí', 'daibang'],
+  phohien: ['Phổ Hiền Bồ Tát', 'quanam', 'phohien'], minhvuong: ['Khổng Tước Đại Minh Vương', 'quanam', 'minhvuong'],
+  dantk: ['Dân Tỳ Khâu', 'tieuphu'], quoctruong: ['Quốc Trượng', 'quoctruong'], thotinh: ['Nam Cực Thọ Tinh', 'thaibach', 'thotinh'],
+  thieunu: ['Thiếu Nữ Rừng Thông', 'thieunu'], chuottinh: ['Địa Dũng Phu Nhân', 'chuottinh'], lythienvuong: ['Thác Tháp Lý Thiên Vương', 'thaibach', 'lythienvuong'],
+  vuadietphap: ['Vua Diệt Pháp', 'vua'], baotinh: ['Nam Sơn Đại Vương', 'baotinh'], thaithu: ['Thái Thú Phượng Tiên', 'quan', 'quan'],
+  hoangsu: ['Hoàng Sư Tinh', 'hoangsu'], cuulinh: ['Cửu Linh Nguyên Thánh', 'cuulinh'], thaiat: ['Thái Ất Cứu Khổ Thiên Tôn', 'laoquan', 'thaiat'],
+  teguu: ['Tích Hàn Đại Vương', 'teguu'], ngoctho: ['Ngọc Thố Tinh', 'ngoctho'], hangnga: ['Hằng Nga Tiên Tử', 'hangnga'],
+  khau: ['Khấu Viên Ngoại', 'khau'], tiepdan: ['Tiếp Dẫn Phật Tổ', 'nhulai', 'tiepdan'],
 };
 
 const S = {
@@ -861,6 +871,261 @@ const S = {
       ['vuachutu', 'Đội ơn Thánh tăng! Trẫm xin tiễn thầy trò một đoạn đường.'],
     ],
     next: 'Đi tiếp về tây, giữa núi có một trang viện, bên suối có bảy cô gái đang tắm…',
+  },
+  // =================== ĐỢT 4 · Hồi 72 – 100 ===================
+  'Bảy tình mê hoặc': {
+    boss: [
+      ['nhentinh', 'Hòa thượng ở đâu tới thế? Ở lại ăn chay với bảy chị em đi nào…'],
+      ['nar', 'Bảy cô gái vén áo, từ rốn nhả ra từng sợi tơ trắng to như dây thừng, quấn kín cả trang viện.'],
+      ['ngokhong', 'Nhện tinh! Hộ pháp chặt tơ đi, Lão Tôn vào cứu sư phụ!'],
+      ['me', 'Tơ dính quá… đánh thẳng vào bảy con nhện!'],
+    ],
+    win: [
+      ['nar', 'Bảy con nhện bị đánh hiện nguyên hình, bò trốn về Hoàng Hoa Quán, nơi sư huynh của chúng tu luyện.'],
+      ['batgioi', 'Lão Trư suýt nữa bị quấn thành cái kén rồi…'],
+    ],
+    next: 'Đạo sĩ Hoàng Hoa Quán niềm nở mời trà táo đỏ. Ngộ Không nhìn chén trà, chau mày…',
+  },
+  'Bị thương bởi Đa Mục': {
+    boss: [
+      ['bachnhan', 'Dám đánh các sư muội của ta? Không uống trà của bần đạo thì nếm kim quang này!'],
+      ['nar', 'Đạo sĩ cởi áo. Hai bên sườn mở ra một nghìn con mắt, phóng kim quang thành cái lồng vàng úp xuống.'],
+      ['ngokhong', 'Mắt Lão Tôn bỏng rát… không thấy gì nữa rồi!'],
+      ['me', 'Tì Lam Bồ Tát đã cho mượn kim thêu. Lồng vàng vỡ là đánh!'],
+    ],
+    win: [
+      ['tilam', 'Cây kim này luyện trong mắt mặt trời. Con rết nghìn mắt kia, ta mang về giữ cửa động.'],
+      ['nar', 'Bách Nhãn Ma Quân hiện hình là con rết dài bảy thước. Thầy trò uống phải trà độc được Bồ Tát cho ba viên thuốc giải.'],
+    ],
+    next: 'Qua núi, một ông lão chống gậy hớt hải chạy tới: "Phía trước là Sư Đà Lĩnh, đừng đi nữa!"',
+  },
+  'Sư Đà cản đường': {
+    open: [
+      ['thaibach', 'Sư Đà Lĩnh dài tám trăm dặm. Ba Đại Vương cùng bốn vạn bảy, tám nghìn tiểu yêu, ăn thịt người không chừa một ai.'],
+      ['ngokhong', 'Lão Tôn hóa thành tiểu yêu Tổng Toản Phong đi dò đường. Hộ pháp dọn bớt lũ tuần núi giúp.'],
+    ],
+    win: [
+      ['nar', 'Ngộ Không giả tiểu yêu đứng trước cổng động, khoác lác rằng Tề Thiên Đại Thánh biến to bằng trời, một gậy hạ mười vạn binh. Lũ tiểu yêu nghe xong sợ chạy tan tác.'],
+    ],
+  },
+  'Yêu chia ba màu': {
+    boss: [
+      ['thanhsu', 'Năm xưa ta há miệng nuốt mười vạn thiên binh. Nuốt thêm một con khỉ thì có sao!'],
+      ['nar', 'Thanh Sư há cái miệng to như cổng thành. Ngộ Không cứ thế để hắn nuốt gọn vào bụng.'],
+      ['ngokhong', '(trong bụng) Lão Tôn bắc nồi nấu cơm ở đây nhé! Hay đu dây ruột chơi?'],
+      ['me', 'Hắn ôm bụng lăn lộn rồi. Đánh!'],
+    ],
+    win: [
+      ['thanhsu', 'Tha… tha cho ta! Ta xin khiêng kiệu đưa Đường Tăng qua núi!'],
+    ],
+    next: 'Nhị Đại Vương mũi dài như rắn không chịu thua, chặn đường cuốn lấy Ngộ Không.',
+  },
+  'Gặp nạn trong thành': {
+    boss: [
+      ['bachtuong', 'Cái vòi này cuốn được cả voi rừng. Khỉ con chạy đâu?'],
+      ['ngokhong', 'Bát Giới bị hắn cuốn mất rồi! Lão Tôn chọc gậy vào lỗ mũi hắn!'],
+      ['me', 'Vòi hắn cứng đơ rồi. Đánh!'],
+    ],
+    win: [
+      ['nar', 'Bạch Tượng nhả Bát Giới ra, xin mời thầy trò vào Sư Đà Thành nghỉ. Nhưng vào thành rồi, ba con yêu bắt hết cả thầy trò, bỏ Đường Tăng vào lồng hấp.'],
+    ],
+    next: 'Tam Đại Vương là chim Đại Bàng cánh vàng, vỗ cánh một cái bay chín vạn dặm. Ngộ Không đành lên Linh Sơn cầu Phật.',
+  },
+  'Mời Phật thu ma': {
+    boss: [
+      ['daibang', 'Cân Đẩu Vân mười vạn tám nghìn dặm à? Ta vỗ hai cánh là đuổi kịp!'],
+      ['nhulai', 'Nghiệt súc, còn chưa quy y?'],
+      ['me', 'Như Lai đặt bát làm mồi trên đỉnh đầu… nó lao xuống rồi. Giữ chặt!'],
+    ],
+    win: [
+      ['nhulai', 'Đại Bàng là em Khổng Tước Đại Minh Vương. Năm xưa Khổng Tước nuốt ta vào bụng, ta xẻ lưng chui ra, nhận nó làm mẹ. Vì thế con chim này coi như cậu ta.'],
+      ['minhvuong', 'Em ta tham ăn thịt người nên mới ra nông nỗi này. Từ nay theo hầu trên hào quang của Phật Tổ mà tu hành.'],
+      ['vanthu', 'Con sư tử xanh là thú cưỡi của ta.'],
+      ['phohien', 'Còn con voi trắng sáu ngà là của ta. Đã làm phiền thầy trò rồi.'],
+    ],
+    next: 'Qua Sư Đà Lĩnh, tới nước Tỳ Khâu. Trước cửa mỗi nhà đều treo một cái lồng ngỗng phủ vải.',
+  },
+  'Cứu trẻ nước Tỳ Khâu': {
+    open: [
+      ['nar', 'Trong mỗi lồng ngỗng là một đứa trẻ. Dân trong thành khóc ngày khóc đêm.'],
+      ['dantk', 'Quốc trượng dâng vua một mỹ nhân, vua mê đắm sinh bệnh. Giờ hắn bảo phải lấy tim một nghìn một trăm mười một đứa trẻ làm thuốc dẫn!'],
+      ['ngokhong', 'Lão Tôn đã nhờ thổ địa và thần thành hoàng giấu hết lồng đi. Đêm nay cả thành không mất đứa nào.'],
+    ],
+  },
+  'Phân biệt chân tà': {
+    boss: [
+      ['quoctruong', 'Tim trẻ con mất rồi thì lấy tim Đường Tăng. Người tu mười đời, ăn vào sống muôn năm!'],
+      ['ngokhong', '(giả làm Đường Tăng) Muốn tim à? Ta mổ ra đây: tim đỏ, tim trắng, tim vàng, tim tham, tim ác… chỉ không có tim đen như của ngươi!'],
+      ['me', 'Hắn hiện hình rồi, một con hươu trắng!'],
+    ],
+    win: [
+      ['thotinh', 'Đại Thánh dừng tay! Con hươu này là thú cưỡi của lão. Nhân lúc lão đánh cờ với Đông Hoa Đế Quân, nó trốn xuống đây.'],
+      ['nar', 'Mỹ nhân trong cung là một con cáo trắng, bị Bát Giới đánh chết. Vua Tỳ Khâu tỉnh ngộ, dân chúng đón con về nhà.'],
+    ],
+    next: 'Rời Tỳ Khâu, vào một rừng thông rậm rạp. Có tiếng con gái kêu cứu…',
+  },
+  'Cứu yêu rừng thông': {
+    open: [
+      ['thieunu', 'Thánh tăng cứu tiểu nữ với! Cường đạo trói tiểu nữ lên cây đã mấy ngày rồi…'],
+      ['ngokhong', 'Sư phụ, giữa rừng hoang sao lại có cô gái đẹp thế này? Yêu tinh đấy!'],
+      ['duongtang', 'Người xuất gia lấy từ bi làm gốc. Ngộ Không, cởi trói cho thí chủ.'],
+      ['nar', 'Đường Tăng đưa cô gái theo đến chùa Trấn Hải Thiền Lâm.'],
+    ],
+  },
+  'Nằm bệnh trong tăng phòng': {
+    open: [
+      ['duongtang', 'Bần tăng nhiễm phong hàn, nằm đã ba ngày…'],
+      ['tangnhan', 'Từ khi vị nữ thí chủ kia đến, đêm nào chùa cũng mất hai tiểu tăng. Sáng ra chỉ còn lại mũ với giày.'],
+      ['ngokhong', 'Biết ngay mà. Đêm nay Lão Tôn hóa tiểu hòa thượng ngồi gõ mõ chờ nó.'],
+    ],
+  },
+  'Bị khốn động Vô Để': {
+    boss: [
+      ['chuottinh', 'Đường ngự đệ vào động Vô Đáy của ta rồi, đêm nay thành thân! Kẻ nào cản thì chết!'],
+      ['nar', 'Động sâu ba trăm dặm, tối om. Ngộ Không hóa con ruồi đậu vào chén rượu để nàng uống vào bụng.'],
+      ['ngokhong', '(trong bụng) Thả sư phụ ra, không Lão Tôn đạp thủng bụng!'],
+      ['me', 'Nàng đưa thầy ra rồi. Chặn cửa động!'],
+    ],
+    win: [
+      ['nar', 'Trong động có bàn thờ hai bài vị: "Tôn phụ Lý Thiên Vương" và "Tôn huynh Na Tra Tam Thái Tử". Ngộ Không cầm bài vị lên trời kiện.'],
+      ['lythienvuong', 'Ba trăm năm trước con chuột này ăn trộm hương hoa đèn nến ở Linh Sơn. Ta tha chết nên nó nhận ta làm cha nuôi… Ta sẽ mang nó về trị tội.'],
+    ],
+    next: 'Đi tiếp thì nghe tin: phía trước là nước Diệt Pháp, nhà vua thề giết đủ một vạn hòa thượng.',
+  },
+  'Nước Diệt Pháp khó đi': {
+    open: [
+      ['nar', 'Một bà lão bế đứa bé đứng bên đường. Đó chính là Quan Âm hóa thân.'],
+      ['quanam', 'Vua Diệt Pháp đã giết chín nghìn chín trăm chín mươi sáu hòa thượng, chỉ còn thiếu bốn người.'],
+      ['ngokhong', 'Đêm nay cải trang làm khách buôn ngựa, ngủ trong rương ở quán trọ. Hộ pháp chặn lũ lính lùng bắt.'],
+    ],
+    win: [
+      ['nar', 'Nửa đêm Ngộ Không nhổ lông hóa thành nghìn con khỉ cầm dao cạo, cạo trọc đầu cả vua lẫn quan.'],
+      ['vuadietphap', 'Trẫm trọc đầu rồi… Thôi, từ nay không giết hòa thượng nữa! Đổi tên nước là Khâm Pháp!'],
+    ],
+    next: 'Vào núi Ẩn Vụ, sương mù dày đặc, vọng lại tiếng báo gầm.',
+  },
+  'Núi Ẩn Vụ gặp ma': {
+    boss: [
+      ['baotinh', 'Kế "Phân cánh mai hoa": hoa mai rụng ba cánh, dụ ba đồ đệ đi ba ngả, ta bắt Đường Tăng!'],
+      ['tieuphu', 'Đại vương bắt cả tiều phu chúng tôi treo trong động, chờ làm thịt!'],
+      ['me', 'Sư phụ còn sống. Xông vào!'],
+    ],
+    win: [
+      ['nar', 'Nam Sơn Đại Vương là một con báo hoa. Bát Giới cào chết nó, cứu luôn người tiều phu.'],
+      ['tieuphu', 'Đội ơn các vị! Mời về nhà ăn bữa cơm chay, mẹ già tôi đang chờ.'],
+    ],
+    next: 'Tới quận Phượng Tiên của nước Thiên Trúc. Ở đây ba năm chưa có lấy một giọt mưa.',
+  },
+  'Cầu mưa quận Phượng Tiên': {
+    open: [
+      ['thaithu', 'Ba năm trước hạ quan giận vợ, hất đổ mâm cỗ cúng trời cho chó ăn. Ngọc Đế phạt: khi nào gà ăn hết núi gạo, chó liếm hết núi bột, đèn đốt đứt khóa vàng mới có mưa.'],
+      ['ngokhong', 'Lão Tôn lên trời hỏi rồi. Chỉ cần cả quận một lòng hướng thiện là ba thứ ấy tự đổ.'],
+      ['nar', 'Thái thú cùng dân chúng thắp hương niệm Phật. Núi gạo đổ, núi bột sập, khóa vàng đứt. Mưa trút xuống suốt ba ngày.'],
+    ],
+  },
+  'Mất binh khí': {
+    open: [
+      ['nar', 'Tới thành Ngọc Hoa, ba vương tử bái Ngộ Không, Bát Giới, Sa Tăng làm thầy. Ba món binh khí để ngoài sân cho thợ rèn đúc theo.'],
+      ['batgioi', 'Đinh ba của lão Trư đâu rồi?! Đêm qua còn để ngoài sân mà!'],
+      ['ngokhong', 'Có hào quang bay về núi Báo Đầu. Hộ pháp, đuổi theo lũ yêu!'],
+    ],
+    win: [
+      ['nar', 'Lũ tiểu yêu khai: Hoàng Sư Tinh ở động Hổ Khẩu lấy được ba bảo vật, đang mở "Hội Đinh Ba" mời bạn bè tới mừng.'],
+    ],
+  },
+  'Hội Đinh Ba': {
+    boss: [
+      ['hoangsu', 'Bảo bối tự bay đến tay ta, mở hội ăn mừng thì có gì sai?'],
+      ['batgioi', 'Dám đem đinh ba của lão Trư ra bày tiệc? Trả đây!'],
+      ['me', 'Binh khí về tay chủ rồi. Đánh!'],
+    ],
+    win: [
+      ['nar', 'Hoàng Sư Tinh trúng một đinh ba, bỏ chạy về núi Trúc Tiết cầu cứu ông nội là Cửu Linh Nguyên Thánh.'],
+    ],
+    next: 'Đêm ấy, một con sư tử chín đầu lao tới thành Ngọc Hoa, ngậm cả vua lẫn ba vương tử bay đi.',
+  },
+  'Gặp nạn núi Trúc Tiết': {
+    boss: [
+      ['cuulinh', 'Kẻ nào đánh cháu ta? Chín cái miệng ta ngậm được chín người một lúc!'],
+      ['nar', 'Chín cái đầu sư tử há ra, ngậm gọn Đường Tăng, Bát Giới, Sa Tăng.'],
+      ['ngokhong', 'Thổ địa bảo đây là thú cưỡi của Thái Ất Thiên Tôn. Hộ pháp cầm chân nó, Lão Tôn lên Diệu Nham Cung!'],
+      ['me', 'Cầm chân con sư tử chín đầu… được thôi!'],
+    ],
+    win: [
+      ['thaiat', 'Nguyên Thánh, mau về! Gã giữ chuồng uống trộm rượu ngủ say, để ngươi trốn xuống đây.'],
+      ['nar', 'Con sư tử cúi đầu cho Thiên Tôn cưỡi về trời. Vua Ngọc Hoa được thả, mở tiệc tiễn thầy trò.'],
+    ],
+    next: 'Tới phủ Kim Bình đúng đêm rằm tháng giêng, cả phủ treo đèn hoa. Dân bảo đêm nay chư Phật sẽ xuống ăn dầu đèn…',
+  },
+  'Chịu khổ động Huyền Anh': {
+    open: [
+      ['nar', 'Ba ngọn đèn vàng khổng lồ đốt dầu tô hợp hương, mỗi năm tốn năm vạn lượng bạc. Ba bóng "Phật" từ trên không đáp xuống uống dầu.'],
+      ['duongtang', 'Phật hiện thân! Bần tăng xin lạy…'],
+      ['ngokhong', 'Sư phụ đừng! Ba con tê ngưu giả Phật đấy!'],
+      ['nar', 'Gió nổi, đèn tắt. Đường Tăng bị cuốn về động Huyền Anh trên núi Thanh Long.'],
+      ['ngokhong', 'Hộ pháp dẹp lũ yêu giữ động, Lão Tôn lên trời mời Tứ Mộc Cầm Tinh.'],
+    ],
+    win: [
+      ['nar', 'Bốn vị tinh quân Giác Mộc Giao, Đẩu Mộc Giải, Khuê Mộc Lang, Tỉnh Mộc Hãn xuống trần. Tê ngưu sợ nhất bốn vị, bỏ động chạy ra biển.'],
+    ],
+  },
+  'Đuổi bắt tê ngưu': {
+    boss: [
+      ['teguu', 'Ăn dầu đèn nghìn năm mới có ba anh em ta! Biển Tây Dương sâu thế này, ai đuổi kịp?'],
+      ['mangang', 'Phụ vương sai ta dẫn binh tôm tướng cá chặn đường. Con tê ngưu kia đừng hòng thoát!'],
+      ['me', 'Nó bị vây giữa biển rồi. Đánh!'],
+    ],
+    win: [
+      ['nar', 'Tích Hàn Đại Vương bị cưa sừng. Bốn cái sừng tê dâng lên Ngọc Đế, một cái để lại phủ Kim Bình làm vật trấn. Từ nay dân không phải nộp dầu đèn nữa.'],
+    ],
+    next: 'Đến nước Thiên Trúc, công chúa đang tung tú cầu kén phò mã. Quả cầu rơi trúng đầu Đường Tăng.',
+  },
+  'Thiên Trúc kén rể': {
+    boss: [
+      ['ngoctho', 'Phò mã của ta, chạy đâu cho thoát! Tú cầu đã chọn chàng thì phải cưới!'],
+      ['ngokhong', 'Công chúa thật đang bị nhốt ở chùa Bố Kim. Cô này là yêu tinh giả. Hiện hình đi!'],
+      ['me', 'Nàng rút chày giã thuốc ra rồi. Cẩn thận!'],
+    ],
+    win: [
+      ['hangnga', 'Đại Thánh khoan đã! Đây là thỏ ngọc giã thuốc ở cung Quảng Hàn, trốn xuống trần đã một năm. Ta đến đón nó về.'],
+      ['nar', 'Công chúa Thiên Trúc kiếp trước là Tố Nga trên cung trăng, từng tát thỏ ngọc một cái. Thỏ ôm hận, xuống trần đẩy công chúa ra ngoài rồi tự thay vào.'],
+      ['nar', 'Vua Thiên Trúc đón con gái về cung, cảm tạ thầy trò.'],
+    ],
+    next: 'Ở phủ Đồng Đài, Khấu Viên Ngoại giữ thầy trò lại trai tăng nửa tháng. Ai ngờ…',
+  },
+  'Bị giam phủ Đồng Đài': {
+    open: [
+      ['nar', 'Đêm thầy trò lên đường, cường đạo vào nhà giết Khấu Viên Ngoại. Bà vợ đau quá vu cho Đường Tăng, thầy trò bị bắt giam.'],
+      ['ngokhong', 'Lão Tôn xuống Địa Phủ tra sổ sinh tử: Khấu Viên Ngoại còn được sống thêm một kỷ nữa!'],
+      ['khau', 'Lão sống lại rồi! Lão trai tăng đủ một vạn vị, nay được Thánh tăng cứu mạng. Cường đạo là bọn khác, oan cho các vị quá!'],
+    ],
+  },
+  'Thoát xác bến Lăng Vân': {
+    open: [
+      ['nar', 'Tới chân Linh Sơn, trước mặt là sông Lăng Vân rộng tám, chín dặm, chỉ có một cây cầu độc mộc trơn bóng.'],
+      ['tiepdan', 'Lên thuyền đi. Thuyền này không đáy nhưng chưa từng lật, trăm kiếp nghìn kiếp đưa người qua sông.'],
+      ['nar', 'Thuyền vừa rời bến, một cái xác trôi trên sông. Đường Tăng giật mình: đó là chính mình.'],
+      ['ngokhong', 'Mừng sư phụ! Đó là xác phàm của thầy. Từ nay đã thoát thai hoán cốt.'],
+    ],
+    win: [
+      ['nar', 'Lên đỉnh Linh Sơn, A Nan và Ca Diếp đòi lễ vật. Không có gì, họ trao kinh không chữ. Như Lai cười, cho đổi lấy kinh có chữ: năm nghìn không trăm bốn mươi tám quyển.'],
+      ['nhulai', 'Thầy trò đã qua tám mươi nạn. Còn thiếu một nạn nữa mới tròn chín chín.'],
+    ],
+    next: 'Bát Bộ Kim Cương đưa thầy trò bay về Đông. Đến Thông Thiên Hà thì gió lặng, cả đoàn rơi xuống bờ sông.',
+  },
+  'Thông Thiên Hà ướt kinh': {
+    boss: [
+      ['lao_ngoan', 'Đường Tăng! Năm xưa ta cõng thầy trò qua sông, chỉ nhờ hỏi Phật giúp bao giờ ta được thành người. Thầy có hỏi không?'],
+      ['duongtang', 'Bần tăng… mải bái Phật, quên mất rồi…'],
+      ['nar', 'Lão Ngoan giận dữ lặn xuống. Cả thầy trò lẫn kinh sách rơi xuống sông.'],
+      ['me', 'Giữ lấy bao kinh! Đánh cho con rùa già tỉnh ra!'],
+    ],
+    win: [
+      ['nar', 'Lên bờ phơi kinh trên tảng đá. Mấy trang cuối Phật Bản Hạnh Kinh dính chặt vào đá, rách mất. Trời đất vốn không trọn vẹn.'],
+      ['quanam', 'Chín chín tám mươi mốt nạn đã đủ. Công đức viên mãn.'],
+      ['nar', 'Thầy trò mang kinh về Đông Thổ, rồi trở lại Linh Sơn thụ phong: Chiên Đàn Công Đức Phật, Đấu Chiến Thắng Phật, Tịnh Đàn Sứ Giả, Kim Thân La Hán, Bát Bộ Thiên Long.'],
+      ['nhulai', 'Hộ pháp, ngươi đã hộ tống suốt chặng đường. Con đường phía trước, Hậu truyện, đang chờ ngươi.'],
+    ],
   },
 };
 
