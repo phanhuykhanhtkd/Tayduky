@@ -513,7 +513,9 @@ const GameMap = (() => {
     trackTrail(); for (const fo of followers()) ents.push({ z: fo.py + 0.9, draw: () => drawFollower(fo, now) });
     ents.push({ z: meZ + 0.001, draw: () => drawHero(me.race, me.gender, me.px, me.py, me.name, true, now, !!me.to, me.face, G.me && G.me.gear, G.me) });
     overlay = [];
+    Puppet.setGrade(livingNow && Living.grade ? Living.grade(mapId, M.theme) : null);
     ents.sort((a, b) => a.z - b.z).forEach((e) => e.draw());
+    Puppet.setGrade(null);
     if (front) ctx.drawImage(front, 0, 0, COLS * T, ROWS * T);
     if (livingNow) Living.over(ctx, mapId, T, COLS, ROWS, now, view);
     overlay.forEach((f) => f());
@@ -827,7 +829,8 @@ const GameMap = (() => {
       const hum = pix.cv.width / pix.cv.height < 0.9;
       const hgt = T * (hum ? (n.boss ? 2.35 : 2.0) : 1.3), wid = hgt * pix.cv.width / pix.cv.height;
       ctx.imageSmoothingEnabled = PAINT || !!pix.cv._art; ctx.imageSmoothingQuality = 'high';
-      if (pix.cv._art) Puppet.draw2d(ctx, pix.cv, cx, by + T * 0.06, wid, hgt, 'n:' + n.id, { id: pix.cv._id || n.look || n.id, unit: T, moving: false, giant: n.boss && Puppet.GIANT.has(n.id) });
+      const near = Math.abs(me.px - n.x) + Math.abs(me.py - n.y) < 3.2, nf = near && me.px < n.x - 0.25 ? -1 : 1; // quay mặt về phía người chơi khi lại gần
+      if (pix.cv._art) Puppet.draw2d(ctx, pix.cv, cx, by + T * 0.06, wid, hgt, 'n:' + n.id, { id: pix.cv._id || n.look || n.id, unit: T, moving: false, giant: n.boss && Puppet.GIANT.has(n.id), face: nf, flip: nf });
       else ctx.drawImage(pix.cv, cx - wid / 2, by - hgt + T * 0.06 + bob, wid, hgt);
       ctx.imageSmoothingEnabled = true;
     } else if (src) {
@@ -921,6 +924,7 @@ const GameMap = (() => {
     return new Promise((res) => {
       if (x !== me.x) me.face = x > me.x ? 1 : -1;
       const prev = me.done; me.done = null; if (prev) prev();
+      if (typeof Living !== 'undefined' && Living.step && PAINT) Living.step(me.px, me.py, M && M.tiles[me.y] ? M.tiles[me.y][me.x] : '.', M && M.theme, T);
       me.from = [me.px, me.py]; me.to = [x, y]; me.t0 = performance.now(); me.dur = ms; me.done = res;
       me.x = x; me.y = y;
     });

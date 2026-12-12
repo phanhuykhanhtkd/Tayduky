@@ -1,5 +1,5 @@
 // =====================================================================
-//  ÂM THANH – tổng hợp hoàn toàn bằng Web Audio (không cần file mp3)
+//  ÂM THANH – Web Audio: phát file thật nếu có (assets/bgm, assets/sfx), không thì tự tổng hợp
 //  Nhạc nền ngũ cung: đàn tranh, sáo trúc, trống, cồng, chuông
 // =====================================================================
 const Sound = (() => {
@@ -53,7 +53,7 @@ const Sound = (() => {
     musicRevSend.connect(musicRev).connect(musicBus);
     const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
     if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-    ctx.onstatechange = () => { if (ctx.state === 'running' && wantTrack && !track) play(wantTrack); };
+    ctx.onstatechange = () => { if (ctx.state === 'running' && wantTrack && !track && !fileTrack) play(wantTrack); if (ctx.state === 'running' && fileTrack && deck[deckOn] && deck[deckOn].el.paused) deck[deckOn].el.play().catch?.(() => {}); };
     ambBus = ctx.createGain(); ambBus.gain.value = st.sfx * 0.6; ambBus.connect(master);
     if (wantTrack) play(wantTrack);
     if (ambTheme) ambient(ambTheme);
@@ -227,12 +227,61 @@ const Sound = (() => {
     return mtof(tr.root + sc[i] + 12 * (o + oct));
   }
 
+  // ---------- ÂM THANH THẬT (assets/bgm, assets/sfx) ----------
+  // Có file thì phát file (nhạc cổ phong thu sẵn / tiếng động thật); chưa có thì dùng bản tổng hợp như cũ.
+  // Tên file: bgm/<vùng>.mp3 (login, city, forest, river, desert, snow, cave, heaven, sea, hell, void, battle, boss)
+  //           sfx/<tên>.mp3  (hit, crit, slash, fire, thunder, … victory, defeat, levelup, step_grass …)
+  const FILES = { bgm: {}, sfx: {} };
+  function setFiles(a) { if (!a) return; FILES.bgm = a.bgm || {}; FILES.sfx = a.sfx || {}; if (wantTrack) { const w = wantTrack; wantTrack = null; play(w); } }
+  const bufs = new Map();
+  function loadBuf(name) {
+    const f = FILES.sfx[name]; if (!f || !ctx) return null;
+    if (bufs.has(name)) return bufs.get(name);
+    const pr = fetch('assets/sfx/' + f).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no))).catch(() => null);
+    bufs.set(name, pr); pr.then((b) => bufs.set(name, b));
+    return pr;
+  }
+  function playBuf(b, t, vol = 1, rate = 1) {
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol;
+    src.connect(g).connect(sfxBus); src.start(t);
+  }
+  // hạ nhạc nền một nhịp khi có tiếng đòn lớn cho nghe rõ
+  const DUCK = new Set(['crit', 'cutin', 'thunder', 'fire', 'rock', 'roar', 'bossdeath', 'levelup', 'victory', 'defeat', 'caught']);
+  function duck(amt = 0.45, ms = 650) {
+    if (!musicBus) return; const now = ctx.currentTime, base = st.music * 0.55;
+    musicBus.gain.cancelScheduledValues(now); musicBus.gain.setValueAtTime(musicBus.gain.value, now);
+    musicBus.gain.linearRampToValueAtTime(base * amt, now + 0.05); musicBus.gain.linearRampToValueAtTime(base, now + ms / 1000);
+  }
+  // nhạc nền từ file: hai thẻ <audio> thay phiên để chuyển bài êm (crossfade)
+  const deck = []; let deckOn = -1, fileTrack = null;
+  function deckEl(i) {
+    if (deck[i]) return deck[i];
+    const el = new Audio(); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous'; el.setAttribute('playsinline', '');
+    const node = ctx.createMediaElementSource(el), g = ctx.createGain(); g.gain.value = 0; node.connect(g).connect(musicBus);
+    return (deck[i] = { el, g });
+  }
+  function playFile(name, file) {
+    if (fileTrack === name) return true;
+    fileTrack = name; track = null; nextTrack = null; clearTimeout(play._sw);
+    const now = ctx.currentTime, nxt = deckOn === 0 ? 1 : 0, d = deckEl(nxt), old = deck[deckOn];
+    d.el.src = 'assets/bgm/' + file; d.el.currentTime = 0; const p = d.el.play(); if (p && p.catch) p.catch(() => {});
+    d.g.gain.cancelScheduledValues(now); d.g.gain.setValueAtTime(0.0001, now); d.g.gain.linearRampToValueAtTime(1, now + 1.4);
+    musicBus.gain.cancelScheduledValues(now); musicBus.gain.setValueAtTime(st.music * 0.55, now);
+    if (old) { old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now); old.g.gain.linearRampToValueAtTime(0.0001, now + 1.2); const oe = old.el; setTimeout(() => { if (deck[deckOn] !== old) oe.pause(); }, 1300); }
+    deckOn = nxt; return true;
+  }
+  function stopFile() { if (deckOn < 0 || !deck[deckOn]) { fileTrack = null; return; } const d = deck[deckOn], now = ctx.currentTime; d.g.gain.cancelScheduledValues(now); d.g.gain.setValueAtTime(d.g.gain.value, now); d.g.gain.linearRampToValueAtTime(0.0001, now + 0.8); setTimeout(() => d.el.pause(), 850); fileTrack = null; }
+
   // trình phát: bước = 1/4 phách
   const ALIAS = { sea: 'river', hell: 'cave', void: 'cave' };
   function play(name) {
+    const raw = name;
     name = ALIAS[name] || name;
-    wantTrack = name;
+    wantTrack = raw;
     if (!ctx || st.music <= 0) return;
+    const file = FILES.bgm[raw] || FILES.bgm[name];
+    if (file) { playFile(FILES.bgm[raw] ? raw : name, file); return; }
+    if (fileTrack) stopFile();
     if (track && track.name === name) return;
     const tr = TRACKS[name]; if (!tr) return;
     // nhỏ dần rồi đổi bài
@@ -250,7 +299,7 @@ const Sound = (() => {
       if (!timer) timer = setInterval(tick, 30);
     }, 650);
   }
-  function stopMusic() { track = null; wantTrack = null; }
+  function stopMusic() { track = null; wantTrack = null; if (fileTrack && ctx) stopFile(); }
 
   function tick() {
     if (!ctx || !track || ctx.state !== 'running' || st.music <= 0) return;
@@ -392,6 +441,9 @@ const Sound = (() => {
   function footstep(surface) {
     if (!ctx || st.sfx <= 0 || ctx.state !== 'running') return;
     const now = ctx.currentTime; if (now - lastStep < 0.05) return; lastStep = now;
+    const fk = 'step_' + surface, fb = FILES.sfx[fk] && bufs.get(fk);
+    if (fb && !(fb instanceof Promise)) { playBuf(fb, now, 0.55, 0.9 + Math.random() * 0.2); return; }
+    if (FILES.sfx[fk]) loadBuf(fk);
     try { (STEP[surface] || STEP.dirt)(now); } catch {}
   }
 
@@ -463,11 +515,17 @@ const Sound = (() => {
 
   let lastSfx = {};
   function sfx(name, delay = 0) {
-    if (!ctx || st.sfx <= 0 || !SFX[name] || ctx.state !== 'running') return;
+    if (!ctx || st.sfx <= 0 || ctx.state !== 'running' || (!SFX[name] && !FILES.sfx[name])) return;
     const now = ctx.currentTime;
     if (lastSfx[name] && now - lastSfx[name] < 0.04) return;
     lastSfx[name] = now;
-    try { SFX[name](now + delay); } catch (e) { console.warn(e); }
+    if (DUCK.has(name) && (fileTrack || track)) duck();
+    if (FILES.sfx[name]) {
+      const b = bufs.get(name);
+      if (b && !(b instanceof Promise)) { playBuf(b, now + delay, 1, 0.96 + Math.random() * 0.08); return; } // lệch cao độ nhẹ cho đỡ lặp
+      loadBuf(name); // lần đầu: nạp file, tạm phát bản tổng hợp
+    }
+    if (SFX[name]) try { SFX[name](now + delay); } catch (e) { console.warn(e); }
   }
 
   function set(k, v) {
@@ -478,5 +536,5 @@ const Sound = (() => {
     if (k === 'sfx') { sfxBus.gain.setTargetAtTime(v, ctx.currentTime, 0.05); ambBus.gain.setTargetAtTime(v * 0.6, ctx.currentTime, 0.1); if (v > 0 && !ambNodes.length && ambTheme) ambient(ambTheme); if (v <= 0) stopAmb(); }
   }
 
-  return { unlock, play, stopMusic, sfx, step: footstep, ambient, set, test, get settings() { return { ...st }; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : 'chưa bật'; } };
+  return { unlock, play, stopMusic, sfx, setFiles, step: footstep, ambient, set, test, get settings() { return { ...st }; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : 'chưa bật'; } };
 })();

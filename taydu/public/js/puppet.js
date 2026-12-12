@@ -121,10 +121,29 @@ const Puppet = (() => {
     ctx.restore();
   }
 
+  // ---------- ngả màu theo ánh sáng từng vùng (để nhân vật không như dán lên tranh) ----------
+  // grade: 'r,g,b' – màu nhân (multiply) gần trắng; mỗi cặp (tranh, màu) chỉ tính một lần rồi nhớ lại
+  let GRADE = null; const gcache = new WeakMap();
+  function setGrade(g) { GRADE = g || null; }
+  function graded(img, g) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height; if (!iw || !ih) return img;
+    if (img.complete === false || (img._art && !img._ready && img.tagName === 'CANVAS')) return img;
+    let m = gcache.get(img); if (!m) { m = {}; gcache.set(img, m); }
+    const key = g + '|' + iw + 'x' + ih; if (m[key]) return m[key];
+    const c = document.createElement('canvas'); c.width = iw; c.height = ih; const x = c.getContext('2d');
+    x.drawImage(img, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${g})`; x.fillRect(0, 0, iw, ih);
+    // viền sáng ngược nhẹ ở mép trên (ánh trời) rồi giữ nguyên độ trong suốt của tranh gốc
+    x.globalCompositeOperation = 'source-atop'; const lg = x.createLinearGradient(0, 0, 0, ih * 0.5); lg.addColorStop(0, `rgba(${g},.12)`); lg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = lg; x.fillRect(0, 0, iw, ih);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);
+    c._art = img._art; c._id = img._id; c._ready = true;
+    return (m[key] = c);
+  }
+
   // ---------- bản đồ: vẽ thẳng lên canvas bản đồ ----------
   // key: định danh (vd 'me', 'npc:caothai'); unit: kích thước 1 ô (để đổi px → ô)
   function draw2d(ctx, img, cx, by, w, h, key, o = {}) {
     if (!img || !(img.width || img.naturalWidth)) return;
+    if (GRADE && !low()) img = graded(img, GRADE);
     const kind = o.kind || kindOf(o.id);
     const P = solve(st(key), cx, by, performance.now(), o.unit || h / 2.3, kind, o);
     render(ctx, img, cx, by, w, h, o.flip || 1, P);
@@ -168,5 +187,5 @@ const Puppet = (() => {
       render(c, img, CW / 2, CH, w, h, 1, P);
     }
   }
-  return { draw2d, attach, clear, pose, bPose, freeze, kindOf, GIANT, st };
+  return { draw2d, attach, clear, pose, bPose, freeze, kindOf, GIANT, st, setGrade };
 })();

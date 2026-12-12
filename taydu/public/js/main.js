@@ -50,7 +50,7 @@ function show(id) { ['#scr-splash', '#scr-login', '#scr-create', '#scr-game'].fo
 async function loadMeta() {
   if (G.meta) return;
   const r = await Net.emit('meta');
-  if (r.ok) { G.meta = r.meta; Sprites.setAssets(r.meta.ASSETS); }
+  if (r.ok) { G.meta = r.meta; Sprites.setAssets(r.meta.ASSETS); if (Sound.setFiles) Sound.setFiles(r.meta.ASSETS); }
 }
 
 // ---------------- màn chào ----------------
@@ -447,8 +447,15 @@ function onMapTap(x, y) {
 }
 GameMap.onTap = onMapTap;
 
+// chuyển bản đồ: mực loang khép lại rồi mở ra quanh nhân vật
+function inkTransition() {
+  if (typeof FX !== 'undefined' && FX.low) return;
+  const d = document.createElement('div'); d.className = 'ink-tr'; d.innerHTML = '<i></i>'; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1400);
+}
 function onTravel(r) {
   walkTok++;
+  inkTransition();
   setTimeout(() => Panels3.refreshNodes(), 200);
   GameMap.setMap(G.me.map, G.meta.MAPS[G.me.map]);
   GameMap.snap([G.me.x, G.me.y]);

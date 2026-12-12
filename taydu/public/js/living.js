@@ -453,6 +453,12 @@ const Living = (() => {
         ctx.globalAlpha *= 0.8; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.25, 0, 7); ctx.fill();
         continue;
       }
+      if (p.k === 'dustp' || p.k === 'snowp' || p.k === 'grassp') {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.03 * dt;
+        const col = p.k === 'snowp' ? '255,255,255' : p.k === 'grassp' ? '150,190,90' : '200,170,120';
+        ctx.globalAlpha = (1 - k) * (p.k === 'grassp' ? 0.8 : 0.45); ctx.fillStyle = `rgb(${col})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.k === 'grassp' ? 0.6 : 1 + k), 0, 7); ctx.fill();
+        continue;
+      }
       if (p.k === 'snowf') {
         p.x += (p.vx * wd + Math.sin(p.life / 30 + p.sd) * 0.3) * dt; p.y += p.vy * dt;
         ctx.globalAlpha = Math.min(1, (1 - k) * 4) * 0.85; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
@@ -604,5 +610,16 @@ const Living = (() => {
     if (bcfg.heat && !low()) { const g = c.createLinearGradient(0, H, 0, H * 0.6); g.addColorStop(0, `rgba(255,120,40,${0.12 + 0.05 * Math.sin(now / 400)})`); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, H * 0.6, W, H * 0.4); }
   }
 
-  return { has, lights, ground, over, screen, haunt, battleStart, battleStop, LIVE };
+  // màu ánh sáng từng vùng (nhân vật ngả theo): theo bản đồ (LIVE[id].grade) hoặc theo kiểu cảnh
+  const GRADE_THEME = { snow: '226,236,255', desert: '255,236,212', cave: '236,226,244', hell: '255,214,214', void: '236,220,255', sea: '214,236,255', heaven: '255,248,232', city: '255,246,236', forest: '244,250,236', river: '240,248,255' };
+  const GRADE_MAP = { hoadiem: '255,212,188', diaphu: '255,208,214', hondon: '232,214,255', donghai: '208,234,255', conlon: '224,236,255', thongthien: '226,236,255', kimdau: '228,236,255', kimbinh: '236,238,255', tieuloiam: '255,240,214', suda: '255,226,214', vodedong: '236,232,226' };
+  function grade(id, theme) { const L = LIVE[id]; if (L && L.grade) return L.grade; return GRADE_MAP[id] || GRADE_THEME[theme] || null; }
+  // bước chân: bụi đất / lá cỏ / tuyết bắn lên dưới chân
+  function step(px, py, tile, theme, T) {
+    if (low() || parts.length > 200) return;
+    const x = (px + 0.5) * T, y = (py + 0.95) * T;
+    const kind = theme === 'snow' ? 'snowp' : tile === ',' ? 'grassp' : 'dustp';
+    for (let i = 0; i < 4; i++) parts.push({ k: kind, x: x + rnd(-T * 0.18, T * 0.18), y: y + rnd(-2, 2), vx: rnd(-0.5, 0.5), vy: -rnd(0.2, 0.7), r: rnd(2, 4.5), life: 0, max: rnd(22, 38), sd: Math.random() * 6 });
+  }
+  return { has, lights, ground, over, screen, haunt, battleStart, battleStop, LIVE, grade, step };
 })();

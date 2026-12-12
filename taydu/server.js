@@ -165,9 +165,10 @@ const META = metaBundle();
 // Tranh tuỳ chỉnh: public/assets/<thư mục>/<mã>.png|webp|jpg  (xem ART-SPEC.md)
 function scanAssets() {
   const out = {};
-  for (const k of ['monsters', 'bosses', 'npcs', 'heroes', 'maps', 'battle', 'mounts', 'fx', 'objects', 'ui', 'icons']) {
+  for (const k of ['monsters', 'bosses', 'npcs', 'heroes', 'maps', 'battle', 'mounts', 'fx', 'objects', 'ui', 'icons', 'bgm', 'sfx']) {
     out[k] = {};
-    try { for (const f of fs.readdirSync(path.join(PUBLIC, 'assets', k))) { const m = /^(.+)\.(png|webp|jpe?g)$/i.exec(f); if (m) out[k][m[1]] = f; } } catch {}
+    const re = k === 'bgm' || k === 'sfx' ? /^(.+)\.(m4a|mp3|ogg|aac)$/i : /^(.+)\.(png|webp|jpe?g)$/i;
+    try { for (const f of fs.readdirSync(path.join(PUBLIC, 'assets', k))) { const m = re.exec(f); if (m && (!out[k][m[1]] || /m4a|mp3/i.test(m[2]))) out[k][m[1]] = f; } } catch {}
   }
   return out;
 }

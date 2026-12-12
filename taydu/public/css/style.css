@@ -1962,7 +1962,8 @@ img[src^="data:image/svg"] { image-rendering: auto !important; }
 @keyframes vsZoom { from { transform: scale(2.4); opacity: 0; } }
 #battle.vsing .b-sbanner, #battle.vsing .b-intro { display: none; }
 #battle:has(.b-round.banner) .b-bossplate { display: none; }
-#battle.artbg .b-units .unit { scale: .8; }
+#battle.artbg .b-units .unit { scale: 1; }
+#battle.artbg.crowd .b-units .unit { scale: .86; }
 /* cột sáng thăng cấp trên màn chiến thắng */
 .v-lvup { display: block; width: 120px; height: 120px; margin: -10px auto -34px; mix-blend-mode: screen; pointer-events: none; animation: lvup 1.6s ease-out both; }
 @keyframes lvup { 0% { opacity: 0; transform: scaleY(.3); } 30% { opacity: 1; transform: scaleY(1.05); } 100% { opacity: .85; transform: scaleY(1); } }
@@ -2040,6 +2041,56 @@ img.art { image-rendering: auto !important; }
 .ci-art img.art { height: 200px !important; width: auto !important; max-width: 92vw !important; object-fit: contain; }
 .sheet img.art:not(.nm-img):not(.dg-boss), .modal img.art { max-width: 100%; max-height: 200px; object-fit: contain; }
 /* màn hình hẹp: bàn lệnh lục giác nhỏ lại một chút để không che tên nhân vật hai bên */
-@media (max-width: 430px) { .b-cmds.hex { transform: scale(min(.86, var(--ui))); } }
+
 /* hướng dẫn tân thủ không đè lên cảnh thoại / trận đấu */
 body:has(#scene) #tut, body:has(#battle:not([hidden])) #tut { display: none; }
+
+/* ===== GĐ1: trận đấu như phim ===== */
+/* số sát thương mang màu ngũ hành của chiêu */
+.num.e-fire { color: #ffb24a; -webkit-text-stroke-color: #5a1606; } .num.e-thunder { color: #cfeaff; -webkit-text-stroke-color: #12305a; }
+.num.e-ice { color: #d8f6ff; -webkit-text-stroke-color: #144a5e; } .num.e-poison { color: #e2a8ff; -webkit-text-stroke-color: #2a0a3a; }
+.num.e-gold { color: #ffe27a; -webkit-text-stroke-color: #5a3a06; } .num.e-wind { color: #b8ffe8; -webkit-text-stroke-color: #0e4a3a; }
+.num.e-rock { color: #f0c48a; -webkit-text-stroke-color: #4a2a0e; } .num.e-shadow { color: #d2a8ff; -webkit-text-stroke-color: #1e0a3a; }
+.num.e-rage { color: #ff8a6a; -webkit-text-stroke-color: #5a0a06; }
+.num.crit::before { font-family: 'Lora VN', 'Lora', serif; font-style: italic; font-size: 15px; }
+/* ngã xuống: hoá mực loang rồi tan lên như khói */
+.unit.dead .spr { animation: inkOut .95s cubic-bezier(.3,.6,.4,1) both; }
+@keyframes inkOut {
+  0% { filter: brightness(3) saturate(0); transform: none; opacity: 1; }
+  22% { filter: brightness(.15) saturate(0) blur(0); transform: translateX(calc(var(--kb, -8px) * 1.4)) rotate(calc(var(--kb, -8px) * -.6deg)); opacity: 1; }
+  100% { filter: brightness(.1) saturate(0) blur(5px); transform: translateY(-26px) scale(1.06, .9); opacity: .0; }
+}
+.unit.dead { opacity: .22; }
+.unit.dead .plate, .unit.dead .ub { opacity: .4; }
+
+.b-auto.b-spd { margin-left: auto; margin-right: 6px; min-width: 40px; text-align: center; font-family: 'Lora VN', 'Lora', serif; }
+.b-spd + .b-auto { margin-left: 0; }
+#battle.x2 .unit, #battle.x2 .num { animation-duration: .6s; }
+
+/* dải lệnh lục giác trong khay dưới: sân đấu thoáng hoàn toàn */
+.b-cmds.hex { left: 50%; bottom: calc(var(--sab) + 6px); width: 366px; height: 90px; margin-left: -183px; transform-origin: 50% 100%; }
+@media (max-width: 400px) { .b-cmds.hex { transform: scale(.94); } }
+@media (max-width: 370px) { .b-cmds.hex { transform: scale(.86); } }
+.b-cmds.hex .seal[data-c="attack"] { width: 72px; height: 63px; margin: -3px 0 0 -3px; }
+.b-dock:has(.b-cmds.hex) .b-dock-l { width: auto; position: absolute; left: 8px; right: 8px; top: 2px; bottom: auto; }
+
+/* ===== GĐ2: hiệu ứng vẽ tay & pháp trận ===== */
+.fxart.sm { width: 96px; height: 96px; margin: -48px 0 0 -48px; animation-duration: .5s; }
+.fxproj { position: absolute; width: 92px; height: 92px; object-fit: contain; mix-blend-mode: screen; pointer-events: none; z-index: 41; filter: drop-shadow(0 0 8px rgba(255, 230, 170, .6)); }
+.mcircle { position: absolute; left: 50%; bottom: -34px; width: 168px; height: 168px; margin-left: -84px; pointer-events: none; z-index: 0;
+  transform: perspective(300px) rotateX(64deg) scale(.2); opacity: 0; animation: mcIn .45s cubic-bezier(.2,.9,.3,1.2) forwards; mix-blend-mode: screen; filter: drop-shadow(0 0 6px currentColor); }
+.mcircle svg, .mcircle img { width: 100%; height: 100%; animation: mcSpin 3.2s linear infinite; }
+.mcircle.r-phat { color: #ffd86a; } .mcircle.r-tien { color: #8fe0ff; } .mcircle.r-yeu { color: #ff7ad0; }
+.mcircle.out { animation: mcOut .35s ease-in forwards; }
+@keyframes mcIn { to { transform: perspective(300px) rotateX(64deg) scale(1); opacity: 1; } }
+@keyframes mcOut { from { transform: perspective(300px) rotateX(64deg) scale(1); opacity: 1; } to { transform: perspective(300px) rotateX(64deg) scale(1.35); opacity: 0; } }
+@keyframes mcSpin { to { transform: rotate(360deg); } }
+.ult-bd { position: absolute; inset: 0; z-index: 25; background-size: cover; background-position: center; mix-blend-mode: screen; opacity: 0; animation: ultBd .5s ease-out forwards; pointer-events: none; }
+.ult-bd.out { animation: ultBdOut .45s ease-in forwards; }
+@keyframes ultBd { to { opacity: .85; } } @keyframes ultBdOut { from { opacity: .85; } to { opacity: 0; } }
+
+/* ===== GĐ4: chuyển bản đồ bằng mực loang ===== */
+.ink-tr { position: fixed; inset: 0; z-index: 850; pointer-events: none; overflow: hidden; }
+.ink-tr i { position: absolute; left: 50%; top: 56%; width: 0; height: 0; border-radius: 50%; transform: translate(-50%, -50%);
+  box-shadow: 0 0 60px 30px #140c06, 0 0 0 220vmax #140c06; animation: inkOpen 1.35s cubic-bezier(.6,0,.3,1) forwards; }
+@keyframes inkOpen { 0% { width: 0; height: 0; } 25% { width: 0; height: 0; } 100% { width: 260vmax; height: 260vmax; box-shadow: 0 0 60px 30px rgba(20,12,6,0), 0 0 0 220vmax rgba(20,12,6,0); } }
