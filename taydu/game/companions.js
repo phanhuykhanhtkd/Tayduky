@@ -32,8 +32,9 @@ function list(c) {
 const ASSIST = {
   ngokhong: { name: 'Tôn Ngộ Không', s: 'Như Ý Kim Cô Bổng', fx: 'gold', pow: 2.2, hits: 1, line: 'Yêu quái to gan! Ăn một gậy của Lão Tôn!' },
   batgioi: { name: 'Trư Bát Giới', s: 'Cửu Xỉ Đinh Ba', fx: 'slash', pow: 0.9, hits: 3, line: 'Để lão Trư cào cho mấy phát!' },
+  duongtang: { name: 'Đường Tam Tạng', s: 'Kim Cang Kinh', fx: 'heal', heal: 0.08, line: 'A Di Đà Phật! Chư vị đồng tâm, yêu ma tự lui!' },
   satang: { name: 'Sa Ngộ Tĩnh', s: 'Hàng Yêu Bảo Trượng', fx: 'heal', heal: 0.12, line: 'Sư huynh cứ đánh, đệ giữ hậu phương!' },
 };
-function assistFor(c) { return list(c).map((f) => f.id).filter((id) => ASSIST[id]); }
+function assistFor(c) { const have = new Set(list(c).map((f) => f.id)); return Object.keys(ASSIST).filter((id) => have.has(id)); }
 
 module.exports = { list, assistFor, ASSIST, RULES };

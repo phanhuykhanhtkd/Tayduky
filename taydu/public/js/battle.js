@@ -73,10 +73,26 @@ const BattleUI = (() => {
   function baseExpr(u) { if (!u) return 'calm'; if (u.dead) return 'hurt'; if (u.boss) return 'angry'; return u.hp / (u.maxHp || 1) < 0.25 ? 'hurt' : 'calm'; }
   function setExpr(id, expr, ms) {
     const el = els[id], u = unit(id); if (!el || !u) return;
-    const img = el.querySelector('.spr img.px.hum'); if (!img) return;
+    const img = el.querySelector('.spr img.px.hum'); if (!img || el.dataset.atk) return;
     const a = Art.unit(u, 0, expr); if (a && img.getAttribute('src') !== a.url) img.src = a.url;
     clearTimeout(exprT[id]);
     if (ms) exprT[id] = setTimeout(() => setExpr(id, baseExpr(unit(id))), ms);
+  }
+  // tư thế ra đòn vẽ tay (heroes/<mã>_atk): đổi tranh lúc lao tới / thi triển, xong thì trả lại
+  function atkURL(u) {
+    if (!u || !u.hero) return null;
+    const a = Art.unit(u, 0); const id = a && a.cv && a.cv._id;
+    return id ? Sprites.art('heroes', id + '_atk') : null;
+  }
+  function atkPose(id, on) {
+    const el = els[id], u = unit(id); if (!el || !u) return;
+    const img = el.querySelector('.spr img.px.hum'); if (!img) return;
+    if (on) {
+      const url = atkURL(u); if (!url || el.dataset.atk) return;
+      el.dataset.atk = img.getAttribute('src'); img.src = url; img.classList.add('atk');
+    } else if (el.dataset.atk) {
+      img.src = el.dataset.atk; img.classList.remove('atk'); delete el.dataset.atk;
+    }
   }
   let blinkT = null;
   function blinkLoop() {
@@ -117,6 +133,7 @@ const BattleUI = (() => {
     }
     sync(snap);
     for (const u of snap.units) if (els[u.id]) Puppet.attach(els[u.id], u);
+    for (const u of snap.units) { const url = atkURL(u); if (url) new Image().src = url; }
     blinkLoop();
   }
 
@@ -448,7 +465,7 @@ const BattleUI = (() => {
           if (me) FX.cast(me, col);
           A3.burst(ev.a, col, { r: 3.2, i: 1.3, dur: 1300, sigil: au?.boss ? 2.1 : 1.6, up: 160 });
           if (au && (au.id === 'p' || au.boss || ev.aoe)) pushIn(ev.a, ev.aoe ? 1.05 : 1.08);
-          a?.classList.add('cast'); setExpr(ev.a, 'cast', 900);
+          a?.classList.add('cast'); setExpr(ev.a, 'cast', 900); atkPose(ev.a, true);
           Sound.sfx('charge');
           await sleep(420);
           a?.classList.remove('cast');
@@ -457,7 +474,7 @@ const BattleUI = (() => {
         }
         const ranged = ev.k === 'skill' && RANGED.has(ev.fx) && sk?.type === 'magic';
         if (ranged && me) {
-          a?.classList.add('cast'); Puppet.bPose(a, 'cast', 1);
+          a?.classList.add('cast'); Puppet.bPose(a, 'cast', 1); atkPose(ev.a, true);
           Sound.sfx('throw');
           await Promise.all(ev.hits.map((h) => { const p = rectOf(h.t); return p ? FX.projectile(ev.fx, me, p) : null; }));
           a?.classList.remove('cast');
@@ -468,16 +485,17 @@ const BattleUI = (() => {
           a.style.transition = `transform ${heavy ? '.2s' : '.12s'} ease-out`; a.style.transform = `translate(${-dx * 0.06}px, ${-dy * 0.06 + 4}px) scale(.96)`; await sleep(heavy ? 200 : 120);
           Sound.sfx('swing');
           a.style.transition = 'transform .15s cubic-bezier(.5,0,.9,.4)'; ghosts(a, dx * 0.66, dy * 0.66);
-          Puppet.bPose(a, beast ? 'pounce' : 'dash', 1);
+          Puppet.bPose(a, beast ? 'pounce' : 'dash', 1); atkPose(ev.a, true);
           a.style.transform = `translate(${dx * 0.66}px, ${dy * 0.66}px) scale(1.06)`; await sleep(150);
           // chạm đòn: khựng hình + rung màn hình cho có lực
           Puppet.bPose(a, 'strike', 1); Puppet.freeze(heavy ? 120 : 75); if (!FX.low) FX.shake(heavy ? 10 : ev.hits.some((h) => h.crit) ? 7 : 4, heavy ? 260 : 160); await sleep(heavy ? 90 : 55);
-        } else if (a) { a.style.transform = 'scale(1.14) translateY(-8px)'; await sleep(160); }
+        } else if (a) { atkPose(ev.a, true); a.style.transform = 'scale(1.14) translateY(-8px)'; await sleep(160); }
         Sound.sfx(ev.hits.some((h) => h.crit) ? 'crit' : ev.k === 'atk' ? 'hit' : (FX_SOUND[ev.fx] || 'hit'));
         if (ev.hits.some((h) => !h.miss)) comboHit(unit(ev.a)?.side); else combo = 0;
         if (ev.aoe) for (let i = 0; i < ev.hits.length; i++) { applyHit(ev.hits[i], ev); await sleep(90); }
         else ev.hits.forEach((h) => applyHit(h, ev));
         await sleep(ev.hits.some((h) => h.crit) ? 360 : 240);
+        atkPose(ev.a, false);
         if (a) { a.style.transition = 'transform .28s ease'; a.style.transform = ''; }
         root.classList.remove('dim'); pushOut();
         await sleep(ev.aoe ? 420 : 300);
@@ -617,8 +635,8 @@ const BattleUI = (() => {
   // bóng mờ khi lướt tới
   async function assist(ev) {
     const box = document.createElement('div'); box.className = 'assist';
-    const pix = Art.npc(ev.who, 0, 4, 'angry');
-    box.innerHTML = `${pix ? `<img src="${pix.url}" alt="">` : ''}<div class="as-txt"><small>${esc(ev.name)}</small><b>${esc(ev.s)}</b><i>${esc(ev.line || '')}</i></div>`;
+    const pix = Art.npc(ev.who, 0, 4, 'angry'), atk = Sprites.art('npcs', ev.who + '_atk');
+    box.innerHTML = `${atk || pix ? `<img class="${atk ? 'atk' : ''}" src="${atk || pix.url}" alt="">` : ''}<div class="as-txt"><small>${esc(ev.name)}</small><b>${esc(ev.s)}</b><i>${esc(ev.line || '')}</i></div>`;
     root.appendChild(box); Sound.sfx(ev.fx === 'heal' ? 'heal' : 'charge');
     await sleep(650);
     for (const h of ev.hits) { applyHit(h, { k: 'skill', fx: ev.fx, a: 'p' }); await sleep(ev.hits.length > 1 ? 140 : 60); }
