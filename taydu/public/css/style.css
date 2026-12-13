@@ -2094,3 +2094,36 @@ body:has(#scene) #tut, body:has(#battle:not([hidden])) #tut { display: none; }
 .ink-tr i { position: absolute; left: 50%; top: 56%; width: 0; height: 0; border-radius: 50%; transform: translate(-50%, -50%);
   box-shadow: 0 0 60px 30px #140c06, 0 0 0 220vmax #140c06; animation: inkOpen 1.35s cubic-bezier(.6,0,.3,1) forwards; }
 @keyframes inkOpen { 0% { width: 0; height: 0; } 25% { width: 0; height: 0; } 100% { width: 260vmax; height: 260vmax; box-shadow: 0 0 60px 30px rgba(20,12,6,0), 0 0 0 220vmax rgba(20,12,6,0); } }
+
+/* Lượt sủng & lặp hiệp */
+#battle.petturn .b-hint { color: #8fffd8; font-weight: 700; }
+#battle.petturn .b-cmds.hex .seal:not(.off)::before { background: radial-gradient(circle at 50% 26%, #6affd0, #1a9a7a 52%, #06402e); }
+.b-cmds.hex .seal.off { filter: grayscale(1) brightness(.5); pointer-events: none; }
+.b-repeat { position: absolute; right: 10px; top: -46px; z-index: 7; padding: 9px 14px; min-height: 40px; border-radius: 8px; border: 0; font: 700 14px 'Lora VN', 'Lora', serif; color: #3a1a06;
+  background: linear-gradient(#fff3b0, #e8b23a 60%, #b07a14); box-shadow: 0 3px 0 #6a4206, 0 4px 10px rgba(0,0,0,.4); }
+.b-repeat[hidden] { display: none; }
+
+/* ===== Bồi dưỡng sâu: tiên sủng & thú cưỡi ===== */
+.deep { margin-top: 10px; display: grid; gap: 8px; }
+.deep .apt { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; }
+.deep .apt small { grid-column: 2; } .deep .apt button { grid-column: 3; grid-row: 2; }
+.pbar.gold i { background: linear-gradient(90deg, #e8b23a, #ffd86a); } .pbar.sm { height: 6px; }
+.deep .tal { padding: 8px 10px; border-radius: 8px; background: rgba(47, 122, 100, .1); box-shadow: inset 0 0 0 1px rgba(47, 122, 100, .35); }
+.deep .tal b { color: #2f7a64; }
+.deep .ptrow { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 14px; }
+.psk { padding: 8px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(160, 120, 60, .35); display: grid; gap: 4px; }
+.psk-h { display: flex; justify-content: space-between; } .psk-h .lv { color: #b8241c; font-weight: 700; }
+.btns.sm { margin-top: 2px; gap: 6px; }
+.ptline { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed rgba(160, 120, 60, .35); text-align: left; }
+.stp { display: flex; gap: 4px; } .stp button { min-width: 40px; min-height: 40px; border-radius: 8px; border: 0; background: #e8d6b0; font-weight: 700; color: #3a2414; }
+.mdeep { margin-top: 6px; display: grid; gap: 4px; }
+.mline { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; padding: 4px 8px; border-radius: 6px; background: rgba(30, 60, 80, .08); }
+.mline.off { opacity: .55; }
+.mdeep .ngu { color: #8a4a08; }
+
+/* thanh 5 nút dưới: Túi · Nhân vật · Kỹ năng · Sủng · Khác */
+.dbtns { gap: 4px; }
+.dbtn { width: 54px; }
+.dbtn .ic { width: 44px; height: 44px; padding: 8px; }
+.dbtn b { font-size: 11.5px; white-space: nowrap; }
+@media (max-width: 380px) { .dbtn { width: 48px; } .dbtn .ic { width: 40px; height: 40px; padding: 7px; } .dbtn b { font-size: 10.5px; } }

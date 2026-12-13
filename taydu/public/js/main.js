@@ -277,6 +277,9 @@ $$('.nav button').forEach((b) => (b.onclick = () => { $('.nav').classList.remove
 $('#btn-menu').onclick = (e) => { e.stopPropagation(); $('.nav').classList.toggle('open'); };
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.nav, #btn-menu')) $('.nav')?.classList.remove('open'); });
 $('#btn-quick').onclick = () => Panels.bag();
+$('#btn-char').onclick = () => Panels.char();
+$('#btn-pet').onclick = () => Panels.pet();
+$('#btn-skill').onclick = () => Panels.skills();
 $('#mm').onclick = () => Panels.act('travel');
 // gom các nút phụ vào nút "Tiện ích" (chế độ gọn)
 {

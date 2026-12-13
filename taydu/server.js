@@ -14,6 +14,7 @@ require('./game/data2'); // gộp vật phẩm / kỹ năng mới vào D
 const Z = require('./game/data3'); // Thần sủng, hậu truyện, phúc lợi… (Đợt 2–6)
 const F2 = require('./game/features2');
 const F3 = require('./game/features3');
+const F4 = require('./game/features4');
 const L = require('./game/logic');
 const DB = require('./game/db');
 const { Battle } = require('./game/battle');
@@ -794,6 +795,7 @@ io.on('connection', (socket) => {
     const list = items.map((id) => ({ kind: 'item', id, price: D.ITEMS[id].price, cur: 'bac' }));
     list.push({ kind: 'item', id: 'bau_vang', price: D.ITEMS.bau_vang.priceVang, cur: 'vang' });
     for (const g of D.GEM_IDS) list.push({ kind: 'item', id: g, price: D.ITEMS[g].priceVang, cur: 'vang' });
+    for (const x of F4.SHOP_EXTRA) list.push({ kind: 'item', id: x.id, price: x.cur === 'vang' ? D.ITEMS[x.id].priceVang : D.ITEMS[x.id].price, cur: x.cur });
     const lvl = M.lv[0];
     for (const slot of D.SLOT_KEYS) list.push({ kind: 'eq', slot, lvl, q: 1, price: Math.round((lvl * 30 + 60) * 1.2), cur: 'bac' });
     return list;
@@ -1171,6 +1173,7 @@ io.on('connection', (socket) => {
     if (petLvl) c.pets.forEach((p) => (p.lvl = petLvl));
     return { ok: true };
   });
+  F4.register(on, { L, D });
   F2.register(on, { db, notInBattle, sys, online, battles, io, pushState, toast, socket, request, addChat, onRespond: (type, fn) => respondHooks.set(type, fn) });
 });
 

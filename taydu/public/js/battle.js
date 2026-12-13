@@ -7,7 +7,7 @@ const BattleUI = (() => {
   let snap = null, busy = false, mode = null, auto = false, onEnd = null, theme = 'city';
   const els = {};
   // tốc độ trận: ×1 / ×2 (nhớ lựa chọn); mọi khoảng chờ diễn hoạ trong trận đi qua sleep này
-  let SPD = 1; try { SPD = +localStorage.getItem('tdk_bspd') === 2 ? 2 : 1; } catch {}
+  let SPD = 1; try { SPD = Math.min(3, Math.max(1, +localStorage.getItem('tdk_bspd') || 1)); } catch {}
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms / SPD));
   // đội hình nhìn ngang: địch bên trái, phe mình bên phải, xếp chéo hai hàng
   const SLOT = { 1: [[27, 62], [13, 76], [31, 88], [14, 47], [33, 41]], 0: [[74, 64], [61, 80], [87, 80], [64, 48], [88, 46]] };
@@ -233,9 +233,10 @@ const BattleUI = (() => {
     busy = false;
     placeCmds();
     $('#b-cmds').classList.remove('wait');
-    hint(mode ? '' : 'Chọn lệnh');
+    hint(mode ? '' : 'Chọn lệnh · chạm thẳng vào địch để đánh ngay');
+    showRepeat();
     clearInterval(timer); left = TURN; tick();
-    timer = setInterval(() => { left--; tick(); if (left <= 0) { clearInterval(timer); if (!busy && !root.hidden) { cancel(); const f = snap.units.find((u) => u.side === 1 && !u.dead); send({ type: 'attack', target: f && f.id }); } } }, 1000);
+    timer = setInterval(() => { left--; tick(); if (left <= 0) { clearInterval(timer); if (!busy && !root.hidden) { cancel(); if (petTurn) return petDone(null); const f = snap.units.find((u) => u.side === 1 && !u.dead); send({ type: 'attack', target: f && f.id }); } } }, 1000);
   }
   function tick() { const el = $('#b-timer'); el.textContent = busy ? '' : `Chờ lượt: ${left}s`; el.classList.toggle('low', left <= 5); }
   const hint = (t) => ($('#b-hint').textContent = t);
@@ -244,6 +245,7 @@ const BattleUI = (() => {
   $('#b-cmds').addEventListener('click', (e) => {
     const b = e.target.closest('.seal'); if (!b || busy) return;
     const c = b.dataset.c;
+    if (petTurn) return petCmd(c);
     if (mode && mode.cmd === c) return cancel();
     cancel();
     if (c === 'attack') return target({ cmd: c, side: 1 }, (t) => send({ type: 'attack', target: t }));
@@ -256,12 +258,12 @@ const BattleUI = (() => {
   });
   const spdBtn = $('#b-spd');
   if (spdBtn) {
-    const showSpd = () => { spdBtn.textContent = '×' + SPD; spdBtn.classList.toggle('on', SPD === 2); root.classList.toggle('x2', SPD === 2); };
+    const showSpd = () => { spdBtn.textContent = '×' + SPD; spdBtn.classList.toggle('on', SPD > 1); root.classList.toggle('x2', SPD > 1); };
     showSpd();
-    spdBtn.onclick = () => { SPD = SPD === 2 ? 1 : 2; try { localStorage.setItem('tdk_bspd', SPD); } catch {} showSpd(); Sound.sfx('click'); };
+    spdBtn.onclick = () => { SPD = SPD >= 3 ? 1 : SPD + 1; try { localStorage.setItem('tdk_bspd', SPD); } catch {} showSpd(); Sound.sfx('click'); };
   }
   $('#b-auto').onclick = () => {
-    auto = !auto; Tut.event('auto');
+    auto = !auto; Tut.event('auto'); if (auto && petTurn) { petDone(null); }
     $('#b-auto').classList.toggle('on', auto);
     if (auto && !busy && snap && !snap.over) { cancel(); autoAct(); }
   };
@@ -284,7 +286,14 @@ const BattleUI = (() => {
     hint(m.side === 1 ? 'Chạm vào mục tiêu' : 'Chọn người nhận');
   }
   function tapUnit(id) {
-    if (!mode) return unitInfo(id);
+    if (!mode) {
+      const u = unit(id);
+      if (u && u.side === 1 && !u.dead && !busy && !root.hidden && !snap.over) { // chạm vào đối thủ để đánh ngay
+        if (petTurn) return petDone({ type: 'attack', target: id });
+        return send({ type: 'attack', target: id });
+      }
+      return unitInfo(id);
+    }
     if (!els[id].classList.contains('target')) return;
     const cb = mode.cb; cancel(); cb(id);
   }
@@ -425,8 +434,51 @@ const BattleUI = (() => {
   }
 
   // ---------- gửi & diễn hoạt ----------
-  async function send(action) {
+  // ---------- Lượt sủng: sau lệnh của người chơi, ra lệnh tiếp cho Tiên sủng dẫn đầu ----------
+  let petTurn = null, lastInput = null;
+  const leadPet = () => snap && snap.units.find((u) => u.id === 'pet' && !u.dead);
+  function send(action) {
     if (busy) return;
+    const pet = leadPet();
+    if (auto || !pet || petTurn || ['flee', 'catch', 'pet'].includes(action.type)) return doSend(action);
+    petTurn = { main: action, pet };
+    root.classList.add('petturn'); placeCmds(); cancel();
+    $$('#b-cmds .seal').forEach((b) => b.classList.toggle('off', !['attack', 'skill', 'defend'].includes(b.dataset.c)));
+    hint('Lượt sủng · ' + pet.name + ': chọn lệnh (bấm Tự đánh để sủng tự quyết)');
+    showRepeat();
+  }
+  function petDone(pa) { const t = petTurn; petTurn = null; root.classList.remove('petturn'); $$('#b-cmds .seal').forEach((b) => b.classList.remove('off')); doSend(pa ? { ...t.main, pet: pa } : t.main); }
+  function petCmd(c) {
+    if (!petTurn) return;
+    if (mode && mode.cmd === c) return cancel();
+    cancel();
+    if (c === 'attack') return target({ cmd: c, side: 1 }, (t) => petDone({ type: 'attack', target: t }));
+    if (c === 'defend') return petDone({ type: 'defend' });
+    if (c === 'skill') {
+      const pu = petTurn.pet, list = (snap.petSkills || pu.skills || []).map((k) => { const sk = G.meta.SKILLS[k]; return sk && { k, s: sk, icon: SK_ICON[sk.type], title: `${sk.name} · ${sk.mp || 0} nội lực`, sub: sk.desc, disabled: (pu.mp || 0) < (sk.mp || 0) }; }).filter(Boolean);
+      return pick(list, ({ k, s: sk }) => {
+        if (sk.target === 'allEnemy' || sk.target === 'self') return petDone({ type: 'skill', skill: k });
+        if (sk.target === 'ally' || sk.type === 'heal' || sk.type === 'buff') return target({ cmd: 'skill', side: 0 }, (t) => petDone({ type: 'skill', skill: k, target: t }));
+        target({ cmd: 'skill', side: 1 }, (t) => petDone({ type: 'skill', skill: k, target: t }));
+      }, 'skill');
+    }
+  }
+  // nút "Lặp hiệp trước": gửi lại đúng lệnh hiệp vừa rồi (mục tiêu đã chết thì đổi sang địch còn sống)
+  function showRepeat() { const b = $('#b-repeat'); if (b) b.hidden = !lastInput || busy || auto; }
+  function repeatLast() {
+    if (!lastInput || busy) return;
+    const alive = (id) => { const u = snap.units.find((x) => x.id === id); return u && !u.dead; };
+    const firstFoe = (snap.units.find((u) => u.side === 1 && !u.dead) || {}).id;
+    const fix = (a) => { if (!a) return a; const o = { ...a }; if (o.target && !alive(o.target) && (o.type === 'attack' || (o.type === 'skill' && G.meta.SKILLS[o.skill]?.target !== 'ally'))) o.target = firstFoe; return o; };
+    const act = fix(lastInput); if (act.pet) act.pet = fix(act.pet);
+    if (act.type === 'skill' && (unit('p').mp || 0) < (G.meta.SKILLS[act.skill]?.mp || 0)) { UI.toast('Không đủ nội lực để lặp kỹ năng.'); return; }
+    if (petTurn) { petTurn = null; root.classList.remove('petturn'); $$('#b-cmds .seal').forEach((b) => b.classList.remove('off')); }
+    cancel(); doSend(act);
+  }
+  async function doSend(action) {
+    if (busy) return;
+    if (!auto && !['flee', 'catch'].includes(action.type)) lastInput = action;
+    $('#b-repeat') && ($('#b-repeat').hidden = true);
     busy = true; cancel(); clearInterval(timer); $('#b-timer').textContent = '';
     $('#b-cmds').classList.add('wait'); hint(''); Tut.event('act');
     const r = await Net.emit('battle:act', action);
@@ -625,6 +677,9 @@ const BattleUI = (() => {
         Sound.sfx(ev.ok ? 'wind' : 'error');
         if (ev.ok && a) a.style.transform = 'translateX(160px)';
         await sleep(650);
+      } else if (ev.k === 'regen') { // thiên phú Thủy / ngự kỹ Hồi Nguyên
+        const u = unit(ev.t); if (u) { const nh = Math.min(u.maxHp, u.hp + ev.h); setBars(ev.t, nh, u.maxHp, u.mp, u.maxMp); u.hp = nh; }
+        num(ev.t, '+' + fmt(ev.h), 'heal'); await sleep(160);
       } else if (ev.k === 'poison') {
         const u = unit(ev.t), p = rectOf(ev.t); if (u) setBars(ev.t, Math.max(0, u.hp - ev.d), u.maxHp, u.mp, u.maxMp);
         if (p) FX.impact('poison', p); Sound.sfx('poison');

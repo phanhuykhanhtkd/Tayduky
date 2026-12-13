@@ -278,17 +278,25 @@ const Panels3 = (() => {
     const r = await Net.emit('mount3:list'); if (!r.ok) return;
     body.innerHTML = `<p class="muted">Cưỡi thú để đi nhanh hơn và được cộng chỉ số. Cho ăn <b>Thú Lương</b> (khai thác / Lò Bát Quái) để nâng cấp – mỗi cấp +12% hiệu quả. Đang có ${r.food} Thú Lương.</p>
       <div class="list">${r.list.map((m) => { const mul = 1 + 0.12 * (m.lv - 1); return `<div class="li mount ${m.riding ? 'on' : ''} ${m.owned ? '' : 'nown'}"><img class="px" src="${Art.mount(m.id).url}" alt="" style="width:70px;height:auto">
-        <div class="grow"><div class="t">${esc(m.name)} ${m.owned ? `<span class="tag">Cấp ${m.lv}/${m.maxLv}</span>` : ''} ${m.riding ? '<span class="tag on">Đang cưỡi</span>' : ''}</div>
+        <div class="grow"><div class="t">${esc(m.name)} ${m.owned ? `<span class="tag">Luyện ${m.lv}/${m.maxLv}</span>` : ''} ${m.riding ? '<span class="tag on">Đang cưỡi</span>' : ''}</div>
         <div class="s">Tốc ×${m.speed} · ${Object.entries(m.bonus).map(([k, v]) => `${BN[k] || k} +${Math.round(v * (m.owned ? mul : 1) * 10) / 10}${k === 'crit' ? '' : '%'}`).join(' · ')}</div>
         <div class="s">${esc(m.desc)}${m.owned ? '' : ` · Cần cấp ${m.lvl}`}</div>
-        ${m.owned && m.lv < m.maxLv ? `<div class="s">Lên cấp: ${m.up.food} Thú Lương · ${fmt(m.up.bac)} bạc</div>` : ''}</div>
-        <div class="mt-b">${m.owned ? (m.riding ? BTN('data-off="1"', 'Xuống', 'ghost') : BTN(`data-ride="${m.id}"`, 'Cưỡi', 'jade')) + (m.lv < m.maxLv ? BTN(`data-up="${m.id}"`, 'Nuôi') : '')
+        ${m.owned && m.lv < m.maxLv ? `<div class="s">Luyện tiếp: ${m.up.food} Thú Lương · ${fmt(m.up.bac)} bạc</div>` : ''}${m.owned ? mountDeep(m.id) : ''}</div>
+        <div class="mt-b">${m.owned ? (m.riding ? BTN('data-off="1"', 'Xuống', 'ghost') : BTN(`data-ride="${m.id}"`, 'Cưỡi', 'jade')) + (m.lv < m.maxLv ? BTN(`data-up="${m.id}"`, 'Luyện') : '')
           : m.boss ? BTN('disabled', 'Thắng ' + esc(m.bossName || 'boss'), 'ghost') : m.craft ? BTN('data-craft="1"', 'Lò Rèn', 'ghost') : BTN(`data-buy="${m.id}" ${G.me.lvl >= m.lvl ? '' : 'disabled'}`, m.price.bac ? fmt(m.price.bac) + ' bạc' : m.price.vang + ' vàng')}</div></div>`; }).join('')}</div>`;
     body.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = async () => { const m = r.list.find((x) => x.id === b.dataset.buy); if (await UI.confirm(`<p>Mua <b>${esc(m.name)}</b>?</p>`, 'Mua')) { const x = await G.call('mount:buy', { id: m.id }); if (x.ok) Sound.sfx('levelup'); UI.refreshSheet(); } }));
     body.querySelectorAll('[data-ride]').forEach((b) => (b.onclick = async () => { await G.call('mount:ride', { id: b.dataset.ride }); Sound.sfx('portal'); UI.refreshSheet(); }));
     body.querySelectorAll('[data-off]').forEach((b) => (b.onclick = async () => { await G.call('mount:ride', { id: null }); UI.refreshSheet(); }));
     body.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => call('mount:up', { id: b.dataset.up })));
     body.querySelectorAll('[data-craft]').forEach((b) => (b.onclick = () => Panels2.craft('ren')));
+    body.querySelectorAll('[data-wash]').forEach((b) => (b.onclick = async () => { const [id, i] = b.dataset.wash.split(':'); if (await UI.confirm(`<p>Tẩy dòng ${+i + 1}? Tốn <b>1 Luyện Mã Thạch</b>, dòng mới ngẫu nhiên.</p>`, 'Tẩy')) call('mount:wash', { id, line: +i }); }));
+  }
+  // lực · tư chất · 3 dòng thuộc tính (mở ở luyện 1/4/7) · ngự kỹ
+  function mountDeep(id) {
+    const x = (G.me.mountX || {})[id]; if (!x) return '';
+    return `<div class="mdeep"><div class="s"><b>Lực ${x.power}</b> · Tư chất ${x.apt}%</div>
+      ${x.lines.map((l, i) => l.open ? `<div class="mline"><span>Dòng ${i + 1}: ${esc(l.name)} +${l.v}${esc(l.unit)}</span><button class="btn-seal ghost sm" data-wash="${id}:${i}">Tẩy</button></div>` : `<div class="mline off"><span>Dòng ${i + 1}: mở ở luyện ${l.need}</span></div>`).join('')}
+      <div class="s ngu"><b>Ngự kỹ ${esc(x.ngu.name)}</b> – ${esc(x.ngu.desc)}</div></div>`;
   }
 
   // =================================================================

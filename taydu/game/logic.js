@@ -222,11 +222,13 @@ function beastStats(f, gradeMult, lvl, mut) {
 }
 function petStats(p) {
   const sp = D.getSpecies(p.sid);
-  return require('./features3').petBonus(p, beastStats(sp.f, D.GRADES[sp.grade].mult, p.lvl, p.mut));
+  return require('./features4').petMods(p, require('./features3').petBonus(p, beastStats(sp.f, D.GRADES[sp.grade].mult, p.lvl, p.mut)));
 }
 function makePet(sid, lvl, mut) {
   const sp = D.getSpecies(sid);
-  return { uid: uid(), sid, name: (mut ? 'Biến Dị ' : '') + sp.name, lvl: Math.max(1, lvl), exp: 0, mut: !!mut, tc: require('./features3').rollTrait() };
+  const p = { uid: uid(), sid, name: (mut ? 'Biến Dị ' : '') + sp.name, lvl: Math.max(1, lvl), exp: 0, mut: !!mut, tc: require('./features3').rollTrait() };
+  p.apt = require('./features4').rollApt(p);
+  return p;
 }
 function petView(p) {
   const sp = D.getSpecies(p.sid);
@@ -234,6 +236,7 @@ function petView(p) {
     ...p, icon: sp.icon, element: sp.element, grade: sp.grade, species: sp.name,
     skills: require('./features2').petSkills(p), stats: petStats(p), need: expNeed(p.lvl), learned: p.learned || [],
     than: sp.than || undefined, chan: sp.chan || undefined, look: sp.look || undefined, form: sp.form,
+    ...require('./features4').petExtraView(p),
   };
 }
 function petAddExp(c, p, n) {
@@ -361,6 +364,7 @@ function publicChar(c, extra = {}) {
     dailyBadge: require('./features').badge(c),
     secretHints: Object.fromEntries(Object.keys(D.SECRETS).filter((k) => c.secrets[k] || (c.secretState.rumors || {})[k]).map((k) => [k, D.SECRETS[k].hint])),
     ...require('./features3').pub(c),
+    mountX: require('./features4').mountView(c),
     ...extra,
   };
 }

@@ -1,6 +1,7 @@
 // =====================================================================
 //  CHIẾN ĐẤU THEO LƯỢT (máy chủ quyết định mọi kết quả)
 // =====================================================================
+const F4 = require('./features4');
 const D = require('./data');
 const BS = require('./bossskills');
 const L = require('./logic');
@@ -29,6 +30,7 @@ class Battle {
       id: 'p', side: 0, kind: 'player', name: char.name, lvl: char.lvl, hero: { race: char.race, gender: char.gender, face: char.face, gear: L.gearBrief(char) },
       ...s, hp: Math.max(1, char.hp), mp: char.mp, skills: this.playerSkills(char), res: L.resistOf(char), element: char.menh || null,
     }));
+    F4.playerUnitMods(this.get('p'), char, this.kind); // dòng thuộc tính + ngự kỹ thú cưỡi
     this.summoned = new Set();
     // đội Tiên sủng xuất chiến: tối đa 3 con (id pet, pet2, pet3)
     L.teamPets(char).forEach((pet, i) => { this.units.push(this.petUnit(pet, i ? 'pet' + (i + 1) : 'pet')); this.summoned.add(pet.uid); });
@@ -42,9 +44,9 @@ class Battle {
   petUnit(pet, id) {
     const v = L.petView(pet);
     const r = v.than ? 30 : 10;
-    return this.mk({ id, side: 0, kind: 'pet', petUid: pet.uid, sid: pet.sid, name: pet.name, lvl: pet.lvl, icon: v.icon, element: v.element,
+    return F4.petUnitMods(this.mk({ id, side: 0, kind: 'pet', petUid: pet.uid, sid: pet.sid, name: pet.name, lvl: pet.lvl, icon: v.icon, element: v.element,
       grade: v.grade, mut: pet.mut, ...v.stats, hp: v.stats.maxHp, mp: v.stats.maxMp, skills: v.skills, res: { seal: r, chaos: r, stun: r },
-      bossId: v.look || undefined, than: v.than || undefined, chan: v.chan || undefined });
+      bossId: v.look || undefined, than: v.than || undefined, chan: v.chan || undefined }), pet);
   }
 
   playerSkills(c) {
@@ -72,6 +74,7 @@ class Battle {
         phase: u.phase || undefined, phases: u.phases || undefined, elite: u.elite || undefined, nm: u.nm || undefined, than: u.than || undefined, chan: u.chan || undefined, shadow: u.shadow || undefined,
       })),
       skills: this.get('p').skills,
+      petSkills: (this.get('pet') || {}).skills || [],
       bench: this.char.pets.filter((p) => !this.summoned.has(p.uid)).map((p) => ({ uid: p.uid, name: p.name, lvl: p.lvl })),
     };
   }
@@ -128,6 +131,7 @@ class Battle {
       if (D.ELEMENTS[att.element].beats === def.element) { dmg *= 1.25; ev.adv = 1; }
       else if (D.ELEMENTS[def.element].beats === att.element) { dmg *= 0.85; ev.adv = -1; }
     }
+    dmg *= F4.dmgMul(att, def, sk, this.round); // cấp kỹ năng sủng · thiên phú · hộ thân · Tiên Phong
     if (def.defending) dmg *= 0.5;
     if (def.feed && att.element === def.feed) { dmg *= 0.6; ev.feed = true; const fb = def.buffs.filter((b) => b.key === 'feed').length; if (fb < 3) def.buffs.push({ key: 'feed', turns: 99, atkUp: 0.06, dodgeUp: 0 }); }
     if (Math.random() * 100 < (att.crit || 5) + ((sk && sk.critUp) || 0)) { dmg *= 1.6; ev.crit = true; }
@@ -135,6 +139,7 @@ class Battle {
     if (this.kind === 'world' && def.boss) dmg = Math.round(dmg * 1); // chừa chỗ cân bằng
     ev.d = dmg;
     this.applyDamage(def, dmg, ev);
+    F4.afterHit(att, def, dmg, ev); // hút huyết / hút pháp (thú cưỡi)
     const ctl = att.ctl || 1;
     if (sk && sk.stun && !def.dead && Math.random() < sk.stun * ctl * (1 - (def.res.stun || 0) / 100) * (def.boss ? 0.4 : 1)) { def.stun = Math.max(def.stun, 1); ev.stun = true; if (sk.stunLabel) ev.label = sk.stunLabel; }
     if (sk && sk.poison && !def.dead) { def.poison = sk.poison; def.poisonDmg = Math.round(Math.max(att.matk, sk.type === 'phys' ? att.atk : 0) * (sk.poisonMul || 0.35)); ev.poison = true; if (sk.poisonLabel) ev.label = sk.poisonLabel; }
@@ -184,6 +189,24 @@ class Battle {
   }
 
   // ---------- AI ----------
+  // lệnh người chơi giao cho Tiên sủng dẫn đầu ("Lượt sủng"); lệnh sai/không đủ nội lực thì để sủng tự đánh
+  petCmd(u, a) {
+    if (!a || typeof a !== 'object') return null;
+    const foe = (id) => { const t = this.get(id); return t && t.side === 1 && !t.dead ? id : (this.alive(1)[0] || {}).id; };
+    if (a.type === 'defend') return { type: 'defend' };
+    if (a.type === 'attack') return { type: 'attack', target: foe(a.target) };
+    if (a.type === 'skill') {
+      const sk = D.SKILLS[a.skill];
+      if (!sk || !(u.skills || []).includes(a.skill) || u.seal > 0 || (sk.mp || 0) > u.mp || ((u.cd || {})[a.skill] > this.round)) return null;
+      let t = a.target;
+      if (sk.target === 'ally' || sk.type === 'heal' || sk.type === 'buff') { const f = this.get(t); t = f && f.side === 0 && !f.dead ? t : u.id; }
+      else if (sk.type === 'revive') { const f = this.get(t); if (!f || f.side !== 0 || !f.dead) return null; }
+      else t = foe(t);
+      return { type: 'skill', skill: a.skill, target: t };
+    }
+    return null;
+  }
+
   aiAction(u) {
     const foes = this.alive(1 - u.side);
     const friends = this.alive(u.side);
@@ -238,6 +261,7 @@ class Battle {
     if (this.over) return { events: [], snapshot: this.snapshot() };
     this.round++;
     const events = [];
+    F4.roundStart(this.units, this.round, events); // thiên phú Thủy · ngự kỹ Hồi Nguyên
     const me = this.get('p');
     const plan = [];
 
@@ -258,11 +282,11 @@ class Battle {
     }
     for (const u of this.units) {
       if (u.dead || u.id === 'p') continue;
-      plan.push({ u, a: this.aiAction(u) });
+      plan.push({ u, a: (u.id === 'pet' && input && input.pet && this.petCmd(u, input.pet)) || this.aiAction(u) });
     }
     // phòng thủ có hiệu lực ngay từ đầu hiệp
     for (const p of plan) if (p.a && p.a.type === 'defend') p.u.defending = true;
-    plan.forEach((p) => { p.sp = (PRIORITY[p.a?.type] || 0) * 10000 + p.u.spd * (p.u.slow > 0 ? 0.7 : 1) * L.randf(0.9, 1.1); });
+    plan.forEach((p) => { p.sp = (PRIORITY[p.a?.type] || 0) * 10000 + p.u.spd * F4.spdMul(p.u, this.round) * (p.u.slow > 0 ? 0.7 : 1) * L.randf(0.9, 1.1); });
     plan.sort((a, b) => b.sp - a.sp);
 
     for (const { u, a } of plan) {

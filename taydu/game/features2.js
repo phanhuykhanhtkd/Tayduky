@@ -27,7 +27,7 @@ function petSkills(p) {
   const sp = D.getSpecies(p.sid);
   const out = [...sp.skills];
   for (const k of p.learned || []) if (!out.includes(k) && out.length < MAX_PET_SKILLS) out.push(k);
-  return out;
+  return p.ovr ? require('./features4').applyOverrides(p, out) : out;
 }
 function evolveNeed(p) { const g = D.getSpecies(p.sid).grade; return { lvl: 15 + g * 10, dan: g + 1, bac: 500 * (g + 1) }; }
 

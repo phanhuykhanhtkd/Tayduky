@@ -161,6 +161,49 @@ const Panels = (() => {
       </svg><div class="rd-side"><span class="rd-kind">${kind}</span><p>Thể ${v[0]} · Lực ${v[1]}<br>Pháp ${v[2]} · Nhanh ${v[3]}</p></div></div>`;
   }
 
+  // ---------- bồi dưỡng sâu: tư chất · chia điểm · thiên phú · kỹ năng có cấp ----------
+  const PTN = { the: ['Thể', 'Khí huyết +5, Phòng +0,4 mỗi điểm'], luc: ['Lực', 'Công vật lý +1 mỗi điểm'], phap: ['Pháp', 'Công phép +1, Nội lực +2 mỗi điểm'], nhanh: ['Nhanh', 'Tốc độ +0,5 mỗi điểm'] };
+  let ptDraft = null;
+  function petDeep(p) {
+    if (p.apt == null) return '';
+    const S = M().SKILLS, lc = G.me.bag.find((b) => b.t === 'item' && b.id === 'linh_chau')?.qty || 0;
+    const aptW = Math.max(0, Math.min(100, ((p.apt - 85) / Math.max(1, p.aptMax - 85)) * 100));
+    const sk = (p.skills || []).map((k, i) => {
+      const s = S[k], r = (p.sl && p.sl[k]) || { lv: 1, xp: 0 }, need = 200 * r.lv, max = r.lv >= 5;
+      return `<div class="psk"><div class="psk-h"><b>${s.sig ? '✦ ' : ''}${esc(s.name)}</b><span class="lv">Cấp ${r.lv}/5</span></div>
+        <div class="pbar sm"><i style="width:${max ? 100 : (100 * r.xp / need)}%"></i></div>
+        <small class="muted">${max ? 'Đã tối đa' : `${r.xp}/${need} điểm · lên cấp ${r.lv + 1} cần sủng cấp ${10 * r.lv}`} · uy lực +${(r.lv - 1) * 8}%</small>
+        <div class="btns sm">${max ? '' : `<button class="btn-seal sm" data-sku="${k}" data-n="1" ${lc ? '' : 'disabled'}>Linh Châu ×1</button><button class="btn-seal sm" data-sku="${k}" data-n="10" ${lc ? '' : 'disabled'}>Linh Châu ×10</button>`}${s.sig ? '' : `<button class="btn-seal ghost sm" data-skr="${i}">Đổi · 100 vàng</button>`}</div></div>`;
+    }).join('');
+    return `<div class="deep">
+      <div class="apt"><span>Tư chất</span><div class="pbar gold"><i style="width:${aptW}%"></i></div><b>${p.apt}%</b><small class="muted">tối đa ${p.aptMax}%</small><button class="btn-seal ghost sm" data-apt="1" ${p.apt >= p.aptMax ? 'disabled' : ''}>+1% (Linh Tủy)</button></div>
+      ${p.talent ? `<div class="tal"><b>Thiên phú: ${esc(p.talent.name)}</b> <span class="muted">(hiệu ứng ${esc(p.talent.fx)})</span><br><small>${esc(p.talent.desc)}</small></div>` : ''}
+      <div class="ptrow"><span>Điểm tiềm năng: ${Object.entries(p.pt || {}).map(([k, v]) => `${PTN[k][0]} ${v}`).join(' · ')}</span><button class="btn-seal jade sm" data-pts="1">Chia điểm${p.ptFree ? ` (+${p.ptFree})` : ''}</button></div>
+      <div class="sec" style="margin-top:8px">Kỹ năng sủng <small class="muted">· Linh Châu: ${lc}</small></div>${sk}</div>`;
+  }
+  function bindPetDeep(body, p) {
+    body.querySelectorAll('[data-sku]').forEach((b) => (b.onclick = async () => { await G.call('pet:skup', { uid: p.uid, skill: b.dataset.sku, n: +b.dataset.n }); UI.refreshSheet(); }));
+    body.querySelectorAll('[data-skr]').forEach((b) => (b.onclick = async () => { if (await UI.confirm('<p>Đổi kỹ năng này sang một kỹ năng ngẫu nhiên khác (về cấp 1) với giá <b>100 vàng</b>?</p>', 'Đổi')) { await G.call('pet:skreroll', { uid: p.uid, idx: +b.dataset.skr }); UI.refreshSheet(); } }));
+    const ap = body.querySelector('[data-apt]'); if (ap) ap.onclick = async () => { await G.call('pet:apt', { uid: p.uid }); UI.refreshSheet(); };
+    const pb = body.querySelector('[data-pts]'); if (pb) pb.onclick = () => petPoints(p);
+  }
+  async function petPoints(p) {
+    ptDraft = { the: 0, luc: 0, phap: 0, nhanh: 0 };
+    const html = () => { const used = Object.values(ptDraft).reduce((a, b) => a + b, 0), left = p.ptFree - used;
+      return `<h3 style="font-size:20px">Chia điểm · ${esc(p.name)}</h3><p class="muted">Còn <b id="pt-left">${left}</b> điểm.</p>
+      ${Object.keys(PTN).map((k) => `<div class="ptline"><div><b>${PTN[k][0]}</b> <span class="muted">${p.pt[k] || 0}${ptDraft[k] ? ` <b style="color:#2f7a64">+${ptDraft[k]}</b>` : ''}</span><br><small class="muted">${PTN[k][1]}</small></div>
+        <div class="stp"><button data-pk="${k}" data-d="-10">−10</button><button data-pk="${k}" data-d="-1">−</button><button data-pk="${k}" data-d="1">+</button><button data-pk="${k}" data-d="10">+10</button></div></div>`).join('')}`; };
+    const box = document.createElement('div');
+    const r = UI.modal(`<div id="pt-box">${html()}</div>`, [{ id: 'auto', label: 'Tự chia' }, { id: 'reset', label: 'Tẩy điểm (20.000 bạc)' }, { id: 'ok', label: 'Xác nhận' }]);
+    const bind = () => { const b = document.getElementById('pt-box'); if (!b) return; b.onclick = (e) => { const t = e.target.closest('[data-pk]'); if (!t) return; const k = t.dataset.pk, d = +t.dataset.d; const used = Object.values(ptDraft).reduce((a, x) => a + x, 0); const left = p.ptFree - used; ptDraft[k] = Math.max(0, ptDraft[k] + (d > 0 ? Math.min(d, left) : d)); b.innerHTML = html(); }; };
+    setTimeout(bind, 30);
+    const res = await r;
+    if (res === 'ok' && Object.values(ptDraft).some(Boolean)) await G.call('pet:points', { uid: p.uid, add: ptDraft });
+    if (res === 'auto') await G.call('pet:points', { uid: p.uid, auto: true });
+    if (res === 'reset' && await UI.confirm('<p>Hoàn lại toàn bộ điểm đã chia với giá <b>20.000 bạc</b>?</p>', 'Tẩy điểm')) await G.call('pet:points', { uid: p.uid, reset: true });
+    UI.refreshSheet();
+  }
+
   // ================= TIÊN SỦNG =================
   function pet() { UI.openSheet('pet', 'Tiên sủng', null, renderPet); }
   function renderPet(body) {
@@ -188,6 +231,7 @@ const Panels = (() => {
         <div><span>Phòng thủ</span><b>${st.def}</b></div><div><span>Kháng phép</span><b>${st.mdef}</b></div></div>
       <div class="muted" style="margin-top:6px">Kỹ năng: ${p.skills.map((k) => `${M().SKILLS[k].sig ? '<b style="color:#b8241c">✦ ' : ''}${M().SKILLS[k].name}${M().SKILLS[k].sig ? '</b>' : ''}`).join(', ')}</div>
       ${Panels3.traitLine(p)}
+      ${petDeep(p)}
       <div class="btns">
         ${(c.activePets || []).includes(p.uid) ? `<button class="btn-seal ghost sm" data-a="rest">Cho nghỉ</button>${p.uid !== c.activePet ? '<button class="btn-seal sm" data-a="lead">Dẫn đầu</button>' : ''}` : `<button class="btn-seal sm" data-a="active">Xuất chiến (${(c.activePets || []).length}/3)</button>`}
         <button class="btn-seal jade sm" data-a="rename">Đổi tên</button>
@@ -195,6 +239,7 @@ const Panels = (() => {
       <div class="btns"><button class="btn-seal" data-a="lab">🔮 Bồi dưỡng: học chiêu · tiến hoá · hợp thể</button><button class="btn-seal jade" data-a="than">✨ Thần sủng</button><button class="btn-seal ghost sm" data-a="codex">📖 Đồ giám</button></div>`;
     body.querySelectorAll('[data-trait]').forEach((b) => (b.onclick = () => Panels3.reroll(b.dataset.trait)));
     body.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => { selPet = b.dataset.u; UI.refreshSheet(); }));
+    bindPetDeep(body, p);
     body.querySelectorAll('[data-a]').forEach((b) => (b.onclick = async () => {
       const a = b.dataset.a;
       if (a === 'lab') return p.than ? Panels3.than() : Panels2.petLab(p.uid, 'learn');
@@ -207,6 +252,19 @@ const Panels = (() => {
       if (a === 'release' && await UI.confirm(`<p>Phóng sinh <b>${esc(p.name)}</b>? Không thể lấy lại.</p>`, 'Phóng sinh')) await G.call('pet:release', { uid: p.uid });
       UI.refreshSheet();
     }));
+  }
+
+  // ================= KỸ NĂNG (nhân vật) =================
+  const SKT = { phys: 'Vật lý', magic: 'Pháp thuật', heal: 'Hồi phục', buff: 'Hỗ trợ', control: 'Khống chế', revive: 'Hồi sinh', summon: 'Triệu hồi' };
+  function skills() { UI.openSheet('skills', 'Kỹ năng', [['own', 'Đã học'], ['next', 'Sắp học']], renderSkills); }
+  function renderSkills(body, tab) {
+    const c = G.me, S = M().SKILLS, mine = c.skills || [];
+    const rk = ((M().RACES || {})[c.race] || {}).skills || [], all = [...new Set([...rk, ...mine])].filter((k) => S[k]).map((k) => [k, S[k]]);
+    const list = tab === 'next' ? all.filter(([k, s]) => !mine.includes(k) || (s.lv || 1) > c.lvl).sort((a, b) => (a[1].lv || 1) - (b[1].lv || 1)) : mine.map((k) => [k, S[k]]).filter(([, s]) => s && (s.lv || 1) <= c.lvl);
+    body.innerHTML = list.length ? `<div class="list">${list.map(([k, s]) => `<div class="li sk-li"><span class="ico">${({ phys: '🗡️', magic: '🔮', heal: '💚', buff: '✨', control: '🌀', revive: '🕊️', summon: '👥' })[s.type] || '✦'}</span>
+      <div class="grow"><div class="t">${esc(s.name)} <span class="tag">${SKT[s.type] || s.type}</span>${(s.lv || 1) > c.lvl ? ` <span class="tag">Cấp ${s.lv}</span>` : ''}</div>
+      <div class="s">${esc(s.desc || '')}</div><div class="s muted">${s.mp ? s.mp + ' nội lực' : 'Không tốn nội lực'}${s.power ? ' · uy lực ×' + s.power : ''}${s.target === 'allEnemy' ? ' · đánh toàn bộ' : ''}</div></div></div>`).join('')}</div>`
+      : '<p class="muted">Chưa có kỹ năng nào ở mục này.</p>';
   }
 
   // ================= HÀNH TRANG =================
@@ -559,5 +617,5 @@ const Panels = (() => {
     }
   }
 
-  return { radar, char, pet, bag, quest, act, social, shop, peach, dice, rps, daily, tower, chatLine, PAPER_Q, PAPER_G };
+  return { radar, char, pet, bag, quest, act, social, shop, peach, dice, rps, daily, tower, chatLine, skills, PAPER_Q, PAPER_G };
 })();
